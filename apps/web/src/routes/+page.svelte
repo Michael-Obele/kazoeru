@@ -1,18 +1,35 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import StarIcon from "@lucide/svelte/icons/star";
+	import StarOffIcon from "@lucide/svelte/icons/star-off";
 	import { toast } from "svelte-sonner";
 	import { Badge } from "#lib/components/ui/badge";
 	import { Button } from "#lib/components/ui/button";
+	import { Checkbox } from "#lib/components/ui/checkbox";
 	import { Input } from "#lib/components/ui/input";
 	import { Label } from "#lib/components/ui/label";
+	import * as Select from "#lib/components/ui/select";
 	import * as Table from "#lib/components/ui/table";
 	import { addSite, setVisibility, toggleWatch } from "#lib/remote";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
 
-	const KINDS = ["site", "app", "mcp", "cli", "other"];
+	const KINDS = ["site", "app", "mcp", "cli", "other"] as const;
+	const KIND_ITEMS = KINDS.map((kind) => ({ value: kind, label: kind }));
 	const watched = $derived(new Set(data.watchlist));
+
+	// The form's own state is the source of truth, so a successful submit resets
+	// the Select and Checkbox along with the native inputs.
+	const kindField = addSite.fields.kind.as("select", "site");
+	const publicField = addSite.fields.public.as("checkbox");
+	const kind = $derived(kindField.value || "site");
+	const isPublic = $derived(publicField.checked === true);
+
+	/** bits-ui hands back a plain string; every option comes from `KINDS`, so narrow it back. */
+	function setKind(value: string) {
+		addSite.fields.kind.set(value as (typeof KINDS)[number]);
+	}
 
 	for (const remote of [addSite, setVisibility, toggleWatch]) {
 		$effect(() => {
@@ -104,9 +121,11 @@
 											site.key,
 										)}
 									/>
-									<button
+									<Button
 										type="submit"
-										class="text-base leading-none text-muted-foreground hover:text-foreground"
+										variant="ghost"
+										size="icon-sm"
+										class="text-muted-foreground"
 										aria-label={watched.has(site.key)
 											? `Unwatch ${site.name}`
 											: `Watch ${site.name}`}
@@ -114,8 +133,12 @@
 											? "Unwatch"
 											: "Watch"}
 									>
-										{watched.has(site.key) ? "★" : "☆"}
-									</button>
+										{#if watched.has(site.key)}
+											<StarIcon class="fill-current" />
+										{:else}
+											<StarOffIcon />
+										{/if}
+									</Button>
 								</form>
 							</Table.Cell>
 						{/if}
@@ -201,8 +224,8 @@
 			>Add property</summary
 		>
 
-		<form {...addSite} class="mt-4 grid gap-4 sm:grid-cols-2">
-			<div class="grid gap-2">
+		<form {...addSite} class="mt-4 flex flex-col gap-4">
+			<div class="flex flex-col gap-2">
 				<Label for="key">Key</Label>
 				<Input
 					id="key"
@@ -212,39 +235,67 @@
 				<p class="text-xs text-muted-foreground">
 					Lowercase letters, digits and dashes.
 				</p>
-				{#each addSite.fields.key.issues() ?? [] as issue}
+				{#each addSite.fields.key.issues() ?? [] as issue, index (index)}
 					<p class="text-xs text-destructive">{issue.message}</p>
 				{/each}
 			</div>
-			<div class="grid gap-2">
+			<div class="flex flex-col gap-2">
 				<Label for="name">Name</Label>
 				<Input
 					id="name"
 					placeholder="Souk"
 					{...addSite.fields.name.as("text")}
 				/>
-				{#each addSite.fields.name.issues() ?? [] as issue}
+				{#each addSite.fields.name.issues() ?? [] as issue, index (index)}
 					<p class="text-xs text-destructive">{issue.message}</p>
 				{/each}
 			</div>
-			<div class="grid gap-2">
-				<Label for="kind">Kind</Label>
-				<select
-					id="kind"
-					{...addSite.fields.kind.as("select")}
-					class="border-input h-9 rounded-md border bg-transparent px-2.5 text-sm"
-				>
-					{#each KINDS as kind (kind)}
-						<option value={kind}>{kind}</option>
-					{/each}
-				</select>
-			</div>
-			<label class="flex items-center gap-2 self-end text-sm">
-				<input {...addSite.fields.public.as("checkbox")} />
-				Public (visible to everyone)
-			</label>
+			<div class="flex flex-wrap items-end gap-x-6 gap-y-3">
+				<div class="flex flex-col gap-2">
+					<Label for="kind">Kind</Label>
+					<Select.Root
+						type="single"
+						name={kindField.name}
+						items={KIND_ITEMS}
+						value={kind}
+						onValueChange={setKind}
+					>
+						<Select.Trigger
+							id="kind"
+							class="w-48"
+							aria-invalid={kindField["aria-invalid"]}
+						>
+							<Select.Value placeholder="Select a kind" />
+						</Select.Trigger>
+						<Select.Content>
+							{#each KIND_ITEMS as item (item.value)}
+								<Select.Item
+									value={item.value}
+									label={item.label}
+								>
+									{item.label}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
 
-			<div class="sm:col-span-2">
+				<div class="flex h-9 items-center gap-2">
+					<Checkbox
+						id="public"
+						name={publicField.name}
+						aria-invalid={publicField["aria-invalid"]}
+						checked={isPublic}
+						onCheckedChange={(checked) =>
+							addSite.fields.public.set(checked)}
+					/>
+					<Label for="public" class="font-normal">
+						Public (visible to everyone)
+					</Label>
+				</div>
+			</div>
+
+			<div>
 				<Button type="submit">Add property</Button>
 			</div>
 		</form>

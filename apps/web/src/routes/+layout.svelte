@@ -1,0 +1,90 @@
+<script lang="ts">
+	import "./layout.css";
+	import favicon from "#lib/assets/favicon.svg";
+	import { browser, dev } from "$app/env";
+	import { resolve } from "$app/paths";
+	import { ModeWatcher, toggleMode } from "mode-watcher";
+	import { Agentation } from "sv-agentation";
+	import MoonIcon from "@lucide/svelte/icons/moon";
+	import SunIcon from "@lucide/svelte/icons/sun";
+	import { Button } from "#lib/components/ui/button";
+	import { Toaster } from "#lib/components/ui/sonner";
+	import { signOut } from "#lib/remote";
+	import type { LayoutProps } from "./$types";
+
+	let { data, children }: LayoutProps = $props();
+</script>
+
+<ModeWatcher />
+<Toaster position="top-center" richColors closeButton />
+
+<svelte:head>
+	<link rel="icon" href={favicon} />
+</svelte:head>
+
+<header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
+	<nav
+		class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 text-sm"
+	>
+		<a
+			href={resolve("/")}
+			class="flex items-center gap-2 font-semibold tracking-tight"
+		>
+			<span
+				class="grid size-6 place-items-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground"
+			>
+				K
+			</span>
+			Kazoeru
+		</a>
+
+		<div class="flex items-center gap-2">
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				class="relative"
+				onclick={toggleMode}
+				aria-label="Toggle theme"
+			>
+				<SunIcon
+					class="size-4 scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90"
+				/>
+				<MoonIcon
+					class="absolute size-4 scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0"
+				/>
+			</Button>
+
+			{#if data.user}
+				<span class="hidden text-muted-foreground sm:inline"
+					>{data.user.email}</span
+				>
+				<form {...signOut}>
+					<Button type="submit" variant="outline" size="sm"
+						>Sign out</Button
+					>
+				</form>
+			{:else}
+				<Button href={resolve("/login")} size="sm">Sign in</Button>
+			{/if}
+		</div>
+	</nav>
+</header>
+
+<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
+	{@render children()}
+</main>
+
+<footer class="border-t">
+	<p class="mx-auto max-w-6xl px-4 py-6 text-xs text-muted-foreground">
+		Kazoeru · counts people, not bots
+	</p>
+</footer>
+
+{#if browser && dev}
+	<Agentation
+		toolbarPosition="bottom-right"
+		outputMode="forensic"
+		pauseAnimations
+		clearOnCopy
+	/>
+{/if}

@@ -1,0 +1,20 @@
+# Netlify builds from the repo root (git integration), so it has to be told where
+# the app is. `base` is the directory Netlify runs the install and the build in, so
+# `publish = "build"` resolves to `apps/web/build`, which is what
+# @sveltejs/adapter-netlify v7 writes by default.
+
+[build]
+base = "apps/web"
+
+# There is one lockfile and it lives at the workspace root (`bun.lock`), because
+# nested lockfiles are gitignored. Netlify's Bun support is documented for
+# `bun.lockb`, and there is no documented install-command setting in netlify.toml,
+# so the install is explicit: go to the root, install the workspace with bun, then
+# build the web app. `cd ../..` is the repo root because the command starts in `base`.
+command = "cd ../.. && bun install && cd apps/web && bun run build"
+
+publish = "build"
+
+[build.environment]
+# SvelteKit 3 requires Node 22.17 or newer.
+NODE_VERSION = "22"

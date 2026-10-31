@@ -1,0 +1,54 @@
+{
+  "name": "@kazoeru/web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib": "./src/lib/index.js",
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "auth:schema": "auth generate --config src/lib/server/auth.ts --output ../../packages/shared/src/auth.schema.ts --yes",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@kazoeru/shared": "workspace:*",
+    "layerchart": "^2.9.2",
+    "sv-agentation": "^0.4.0",
+    "valibot": "^1.5.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@internationalized/date": "^3.12.0",
+    "@lucide/svelte": "^1.66.0",
+    "@neondatabase/serverless": "^1.1.0",
+    "@sveltejs/adapter-netlify": "^7.0.0",
+    "@sveltejs/kit": "^3.0.0",
+    "@sveltejs/vite-plugin-svelte": "^7.2.0",
+    "@tailwindcss/vite": "^4.3.0",
+    "@types/node": "^26",
+    "auth": "^1.6.24",
+    "better-auth": "^1.6.24",
+    "bits-ui": "^2.20.0",
+    "cn": "^0.5.0",
+    "drizzle-kit": "^0.31.10",
+    "drizzle-orm": "^0.45.2",
+    "mode-watcher": "^1.1.0",
+    "shadcn-svelte": "^1.7.2",
+    "svelte": "^5.57.2",
+    "svelte-check": "^4.6.0",
+    "svelte-sonner": "^1.2.0",
+    "tailwind-variants": "^3.3.0",
+    "tailwindcss": "^4.3.0",
+    "tw-animate-css": "^1.4.0",
+    "typescript": "^6.0.3",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

@@ -1,0 +1,15 @@
+name = "kazoeru"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+# No D1, no Durable Objects. Postgres in Neon over HTTPS, so the Worker needs no
+# TCP connection and no Hyperdrive binding.
+#
+# Set with: wrangler secret put DATABASE_URL / SALT / QUERY_TOKEN
+[vars]
+# Comma separated CIDRs of your own networks. Visits from these never land.
+IGNORE_CIDRS = ""
+
+[observability]
+enabled = true

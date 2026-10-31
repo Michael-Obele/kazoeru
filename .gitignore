@@ -1,0 +1,15 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+drizzle/meta/_journal.json.bak
+*.log
+
+# Local read-only copy of the plan. Source of truth:
+# AI-Plans/plans/self-hosted-analytics. Never committed here.
+docs/plan/
+
+# Tool caches
+.fallow/

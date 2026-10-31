@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import { toast } from "svelte-sonner";
 	import { Button } from "#lib/components/ui/button";
 	import {
 		Card,
@@ -11,6 +12,19 @@
 	import { Input } from "#lib/components/ui/input";
 	import { Label } from "#lib/components/ui/label";
 	import { signIn } from "#lib/remote";
+
+	/**
+	 * `signIn` redirects on success, so anything in `result` is a failure and is
+	 * already rendered inline under the fields — only the success needs a toast.
+	 */
+	const enhance: Parameters<typeof signIn.enhance>[0] = async (form) => {
+		try {
+			await form.submit();
+			if (!form.result?.message) toast.success("Signed in.");
+		} catch {
+			toast.error("Could not reach the server. Try again.");
+		}
+	};
 </script>
 
 <svelte:head>
@@ -26,7 +40,7 @@
 			>
 		</CardHeader>
 		<CardContent>
-			<form {...signIn} class="grid gap-4">
+			<form {...signIn.enhance(enhance)} class="grid gap-4">
 				<div class="grid gap-2">
 					<Label for="email">Email</Label>
 					<Input
@@ -34,7 +48,7 @@
 						autocomplete="email"
 						{...signIn.fields.email.as("email")}
 					/>
-					{#each signIn.fields.email.issues() ?? [] as issue}
+					{#each signIn.fields.email.issues() ?? [] as issue, index (index)}
 						<p class="text-xs text-destructive">{issue.message}</p>
 					{/each}
 				</div>
@@ -45,7 +59,7 @@
 						autocomplete="current-password"
 						{...signIn.fields._password.as("password")}
 					/>
-					{#each signIn.fields._password.issues() ?? [] as issue}
+					{#each signIn.fields._password.issues() ?? [] as issue, index (index)}
 						<p class="text-xs text-destructive">{issue.message}</p>
 					{/each}
 				</div>

@@ -7,16 +7,34 @@
 	import { Agentation } from "sv-agentation";
 	import MoonIcon from "@lucide/svelte/icons/moon";
 	import SunIcon from "@lucide/svelte/icons/sun";
+	import { toast } from "svelte-sonner";
 	import { Button } from "#lib/components/ui/button";
 	import { Toaster } from "#lib/components/ui/sonner";
 	import { signOut } from "#lib/remote";
 	import type { LayoutProps } from "./$types";
 
 	let { data, children }: LayoutProps = $props();
+
+	/** `signOut` redirects, so the toast only fires once that navigation finishes. */
+	const enhanceSignOut: Parameters<typeof signOut.enhance>[0] = async (
+		form,
+	) => {
+		try {
+			await form.submit();
+			toast.success("Signed out.");
+		} catch {
+			toast.error("Could not sign out. Try again.");
+		}
+	};
 </script>
 
 <ModeWatcher />
-<Toaster position="top-center" richColors closeButton />
+<!--
+	64px keeps the stack clear of the 56px sticky header. No `richColors`: its
+	tinted backgrounds drop body-text contrast to ~4.3:1 in light mode, and the
+	popover tokens the sonner wrapper already sets stay above AAA in both modes.
+-->
+<Toaster position="top-center" offset={64} closeButton />
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
@@ -58,7 +76,7 @@
 				<span class="hidden text-muted-foreground sm:inline"
 					>{data.user.email}</span
 				>
-				<form {...signOut}>
+				<form {...signOut.enhance(enhanceSignOut)}>
 					<Button type="submit" variant="outline" size="sm"
 						>Sign out</Button
 					>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
+	import { toast } from "svelte-sonner";
 	import { Button } from "#lib/components/ui/button";
 	import {
 		Card,
@@ -11,6 +12,19 @@
 	import { Input } from "#lib/components/ui/input";
 	import { Label } from "#lib/components/ui/label";
 	import { signUp } from "#lib/remote";
+
+	/**
+	 * `signUp` redirects on success, so anything in `result` is a failure and is
+	 * already rendered inline under the fields — only the success needs a toast.
+	 */
+	const enhance: Parameters<typeof signUp.enhance>[0] = async (form) => {
+		try {
+			await form.submit();
+			if (!form.result?.message) toast.success("Account created.");
+		} catch {
+			toast.error("Could not reach the server. Try again.");
+		}
+	};
 </script>
 
 <svelte:head>
@@ -27,7 +41,7 @@
 			>
 		</CardHeader>
 		<CardContent>
-			<form {...signUp} class="grid gap-4">
+			<form {...signUp.enhance(enhance)} class="grid gap-4">
 				<div class="grid gap-2">
 					<Label for="name">Name</Label>
 					<Input
@@ -35,7 +49,7 @@
 						autocomplete="name"
 						{...signUp.fields.name.as("text")}
 					/>
-					{#each signUp.fields.name.issues() ?? [] as issue}
+					{#each signUp.fields.name.issues() ?? [] as issue, index (index)}
 						<p class="text-xs text-destructive">{issue.message}</p>
 					{/each}
 				</div>
@@ -46,7 +60,7 @@
 						autocomplete="email"
 						{...signUp.fields.email.as("email")}
 					/>
-					{#each signUp.fields.email.issues() ?? [] as issue}
+					{#each signUp.fields.email.issues() ?? [] as issue, index (index)}
 						<p class="text-xs text-destructive">{issue.message}</p>
 					{/each}
 				</div>
@@ -57,7 +71,7 @@
 						autocomplete="new-password"
 						{...signUp.fields._password.as("password")}
 					/>
-					{#each signUp.fields._password.issues() ?? [] as issue}
+					{#each signUp.fields._password.issues() ?? [] as issue, index (index)}
 						<p class="text-xs text-destructive">{issue.message}</p>
 					{/each}
 				</div>

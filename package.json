@@ -1,26 +1,34 @@
 {
-	"name": "kazoeru",
-	"version": "0.1.0",
-	"private": true,
-	"type": "module",
-	"description": "One event endpoint for sites, apps, MCP servers and local tools. $0 to run.",
-	"scripts": {
-		"dev": "wrangler dev",
-		"deploy": "wrangler deploy",
-		"check": "tsc --noEmit",
-		"db:generate": "drizzle-kit generate",
-		"db:migrate": "drizzle-kit migrate"
-	},
-	"dependencies": {
-		"@neondatabase/serverless": "^1.0.2",
-		"drizzle-orm": "^0.44.5",
-		"valibot": "^1.1.0"
-	},
-	"devDependencies": {
-		"@cloudflare/workers-types": "^4.20251011.0",
-		"@types/node": "^22.18.0",
-		"drizzle-kit": "^0.31.4",
-		"typescript": "^5.9.3",
-		"wrangler": "^4.45.0"
-	}
+  "name": "kazoeru",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One event endpoint for sites, apps, MCP servers and local tools, plus the dashboard that reads it. $0 to run.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "bun --filter @kazoeru/api --filter @kazoeru/web dev",
+    "dev:api": "bun --filter @kazoeru/api dev",
+    "dev:web": "bun --filter @kazoeru/web dev",
+    "check": "bun --filter '*' check",
+    "test": "bun --filter '*' test",
+    "db:generate": "bun --filter @kazoeru/shared db:generate",
+    "db:migrate": "bun --filter @kazoeru/shared db:migrate",
+    "deploy:api": "bun --filter @kazoeru/api deploy",
+    "prepare": "vp config"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "overrides": {
+    "vite": "catalog:"
+  },
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite-plus": "1.4.0"
+  }
 }

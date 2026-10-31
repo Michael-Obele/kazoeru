@@ -13,3 +13,14 @@ docs/plan/
 
 # Tool caches
 .fallow/
+
+# Architecture decision records and the glossary live here too.
+docs/adr/
+docs/glossary.md
+
+# Agent scratch: task briefs, reports, the SDD progress ledger.
+.superpowers/
+
+# Nested lockfiles must not exist in a workspace.
+apps/*/bun.lock
+packages/*/bun.lock

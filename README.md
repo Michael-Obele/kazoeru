@@ -1,67 +1,94 @@
 # Kazoeru
 
-Kazoeru (かぞえる, "to count") is one event endpoint for everything I build: sites, apps, remote MCP servers and local tools. This repository is **Phase 1** of the plan in `AI-Plans/plans/self-hosted-analytics/`: a Cloudflare Worker that accepts events and writes them to Neon Postgres. Nothing is deployed yet.
+Kazoeru (かぞえる, "to count") is one event endpoint for everything I build. A Cloudflare Worker takes the events. A SvelteKit dashboard reads them.
 
-A read-only copy of that plan sits in `docs/plan/` for local reference. It is gitignored on purpose: `AI-Plans/plans/self-hosted-analytics` is the source of truth, and two tracked copies would drift.
+## Layout
 
-This is a single package, not a monorepo, and not a SvelteKit app. It is one Cloudflare Worker (`src/index.ts`) plus a Drizzle schema, run with Bun. The dashboard in Phase 2 is where SvelteKit comes in, and it will get its own workspace then.
+This is a Bun workspaces monorepo. Three packages:
 
-## Why not just InsightFlare
+| Path              | What it is                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `apps/api`        | Cloudflare Worker. Ingest only: `POST /collect`, `GET /kazo.js`, `GET /health`.    |
+| `apps/web`        | SvelteKit dashboard on Netlify. Server rendered, Better Auth sessions.             |
+| `packages/shared` | Drizzle schema, migrations, and the valibot collect contract. Both apps import it. |
 
-InsightFlare is already counting `svelte-apps.me` and it is fine for web pages. Kazoeru exists for the rest: tool calls from remote MCP servers, usage of local npm tools, and event names I choose. One endpoint, one database, one dashboard, $0.
+The read-only copy of the plan sits in `docs/plan/`, and `docs/adr/` holds the decision records. Both are gitignored on purpose, because `AI-Plans/plans/self-hosted-analytics` is the source of truth.
 
-## What works in this scaffold
+## Prerequisites
 
-| Piece | State |
-| --- | --- |
-| `POST /collect` ingest, Valibot validated | written, untested against a live database |
-| IP ignore list applied before hashing or insert | written |
-| Day-rotating visitor hash, no IP stored | written |
-| `GET /kazo.js?k=<site>` tracker, 1 pageview plus `window.kazo.track()` | written |
-| `GET /api/summary`, `GET /api/top` behind a bearer token | written |
-| Neon schema plus Drizzle migrations | schema written, migration not generated |
-| Dashboard | not started (Phase 2) |
-| Deploy | not done, needs a Neon project first |
+- Bun
+- A Neon database
+- A Cloudflare account
+- A Netlify account
 
-## Running it
+## Setup
 
 ```bash
 bun install
-cp .env.example .env      # fill DATABASE_URL, SALT, QUERY_TOKEN
-set -a; . ./.env; set +a  # drizzle-kit reads DATABASE_URL from the shell
-
-bun run db:generate       # write the SQL migration from src/schema.ts
-bun run db:migrate        # apply it to Neon
-bun run check             # tsc --noEmit
-
-# push the secrets, then deploy
-bunx wrangler secret put DATABASE_URL
-bunx wrangler secret put SALT
-bunx wrangler secret put QUERY_TOKEN
-bun run deploy
+cp .env.example .env
+# fill in DATABASE_URL, ORIGIN, BETTER_AUTH_SECRET, ADMIN_EMAILS and SALT
+bun run db:migrate
 ```
 
-Local worker: `bun run dev`. It needs the same three secrets in `.dev.vars`.
+Every package reads the one `.env` at the root.
 
-## The event shape
+## Dev commands
 
-```json
-{ "k": "souk", "t": "pageview", "n": "/pricing", "r": "https://news.ycombinator.com/" }
-{ "k": "mcp-tomoshi", "t": "event", "n": "tool:scrape", "p": { "engine": "static" } }
-```
+| Command               | What it does                                 |
+| --------------------- | -------------------------------------------- |
+| `bun run dev:api`     | Worker under `wrangler dev`                  |
+| `bun run dev:web`     | SvelteKit dev server                         |
+| `bun run check`       | Type check and Svelte check in every package |
+| `bun run db:generate` | Write a migration from the shared schema     |
+| `bun run db:migrate`  | Apply migrations to Neon                     |
+| `bun run deploy:api`  | `wrangler deploy` the Worker                 |
 
-`k` is the site key, `t` is `pageview` or `event`, `n` is the path or event name, `p` is free-form JSON. Bots are flagged, not dropped, so they can be filtered in queries.
+`bun run a && b` does not chain in Bun, so each task is its own script. Run them one at a time.
 
-## Reading it
+## Deploy
+
+The Worker needs two secrets:
 
 ```bash
-curl -H "authorization: Bearer $QUERY_TOKEN" \
-  "https://kazoeru.<account>.workers.dev/api/summary?site=souk&days=7"
+bunx wrangler secret put DATABASE_URL
+bunx wrangler secret put SALT
 ```
 
-## What is deliberately missing
+The dashboard is a Netlify site built from `netlify.toml` at the repo root. Set these as site environment variables in Netlify:
 
-- No cookies, no client id, no cross-day visitor. A visitor is a day-salted hash, so "same person over a week" is unanswerable by construction.
-- No WebSockets. Phase 3 only, if ever.
-- No rollup job yet. `daily_rollup` exists so the shape does not change when it lands.
-- No bot blocklist beyond a user-agent regex. Real filtering belongs in a scheduled task.
+- `DATABASE_URL`
+- `ORIGIN`
+- `BETTER_AUTH_SECRET`
+- `ADMIN_EMAILS`
+
+There is no mail provider, so email verification is off: a new account can sign in straight away, and nothing marks an address as verified. Admin rights come from the `ADMIN_EMAILS` list and nothing else, so put your address there and sign up with it. Verification would need a `sendVerificationEmail` callback plus a mail service in `apps/web/src/lib/server/auth.ts`.
+
+Netlify installs the workspace with `bun install` from the root and builds `apps/web`. Keep dashboard deploys batched, because the legacy free plan allows 300 build minutes a month.
+
+## Add your first property
+
+Sign up, then add the property from the form on the dashboard home page. Only an admin sees that form. New properties default to `public = false`, so tick the box when anonymous visitors should see the counts.
+
+## Send an event
+
+```bash
+curl -X POST https://kazoeru.<account>.workers.dev/collect \
+  -H 'content-type: application/json' \
+  -d '{"k":"zenpick","t":"pageview","n":"/pricing"}'
+```
+
+`k` is the site key, `t` is `pageview` or `event`, `n` is the path or the event name, and the optional `p` is a small props object.
+
+For browsers, load `/kazo.js` with the site key. It sends one pageview on load and exposes `window.kazo.track(name, props)` for named events:
+
+```html
+<script defer src="https://kazoeru.<account>.workers.dev/kazo.js?k=zenpick"></script>
+```
+
+Bots are flagged, not dropped, and the dashboard filters them out by default. Your own networks never land at all: put them in `IGNORE_CIDRS` and the Worker drops the request before hashing or inserting.
+
+## What is public
+
+Non-admins and anonymous visitors see only public properties, and only visitor counts, top pages and last seen. Referrers, countries, devices, event names, props and the raw event list are admin only.
+
+A visitor is a day-salted hash. There are no cookies, no client id and no cross-day visitor, so "the same person over a week" is unanswerable by design.

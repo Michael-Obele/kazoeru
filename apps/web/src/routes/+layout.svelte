@@ -30,23 +30,29 @@
 
 <ModeWatcher />
 <!--
-	64px keeps the stack clear of the 56px sticky header. No `richColors`: its
+	72px keeps the stack clear of the 64px sticky header. No `richColors`: its
 	tinted backgrounds drop body-text contrast to ~4.3:1 in light mode, and the
 	popover tokens the sonner wrapper already sets stay above AAA in both modes.
 -->
-<Toaster position="top-center" offset={64} closeButton />
+<Toaster position="top-center" offset={72} closeButton />
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
+<a
+	href="#main"
+	class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-background focus:px-4 focus:text-sm focus:font-medium focus:text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+	>Skip to content</a
+>
+
 <header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
 	<nav
-		class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 text-sm"
+		class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 text-sm"
 	>
 		<a
 			href={resolve("/")}
-			class="flex items-center gap-2 font-semibold tracking-tight"
+			class="flex min-h-11 items-center gap-2 font-semibold tracking-tight"
 		>
 			<span
 				class="grid size-6 place-items-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground"
@@ -60,7 +66,7 @@
 			<Button
 				variant="ghost"
 				size="icon-sm"
-				class="relative"
+				class="relative size-11"
 				onclick={toggleMode}
 				aria-label="Toggle theme"
 			>
@@ -77,18 +83,22 @@
 					>{data.user.email}</span
 				>
 				<form {...signOut.enhance(enhanceSignOut)}>
-					<Button type="submit" variant="outline" size="sm"
+					<Button type="submit" variant="outline" size="sm" class="min-h-11"
 						>Sign out</Button
 					>
 				</form>
 			{:else}
-				<Button href={resolve("/login")} size="sm">Sign in</Button>
+				<Button href={resolve("/login")} size="sm" class="min-h-11">Sign in</Button>
 			{/if}
 		</div>
 	</nav>
 </header>
 
-<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
+<main
+	id="main"
+	tabindex="-1"
+	class="mx-auto w-full max-w-6xl flex-1 px-4 py-10 focus:outline-none"
+>
 	{@render children()}
 </main>
 

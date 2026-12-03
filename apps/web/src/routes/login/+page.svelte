@@ -34,7 +34,7 @@
 <div class="mx-auto mt-12 w-full max-w-sm">
 	<Card>
 		<CardHeader>
-			<CardTitle>Sign in</CardTitle>
+			<CardTitle><h1>Sign in</h1></CardTitle>
 			<CardDescription
 				>Your account decides what this dashboard shows you.</CardDescription
 			>

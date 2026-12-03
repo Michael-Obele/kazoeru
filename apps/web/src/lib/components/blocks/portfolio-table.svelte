@@ -115,7 +115,7 @@
 					<Table.Cell class="min-w-40 max-w-[22rem] px-2 whitespace-normal">
 						<div class="flex flex-wrap items-center gap-2">
 							<a
-								class="font-medium break-words underline-offset-4 hover:underline"
+								class="inline-flex min-h-11 items-center font-medium break-words underline-offset-4 hover:underline"
 								href={resolve("/[site]", {
 									site: site.key,
 								})}

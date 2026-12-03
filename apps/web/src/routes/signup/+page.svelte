@@ -34,7 +34,7 @@
 <div class="mx-auto mt-12 w-full max-w-sm">
 	<Card>
 		<CardHeader>
-			<CardTitle>Create account</CardTitle>
+			<CardTitle><h1>Create account</h1></CardTitle>
 			<CardDescription
 				>Anyone can sign up. Admin rights come from the ADMIN_EMAILS
 				list.</CardDescription

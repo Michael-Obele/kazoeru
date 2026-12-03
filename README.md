@@ -34,14 +34,15 @@ Every package reads the one `.env` at the root.
 
 ## Dev commands
 
-| Command               | What it does                                 |
-| --------------------- | -------------------------------------------- |
-| `bun run dev:api`     | Worker under `wrangler dev`                  |
-| `bun run dev:web`     | SvelteKit dev server                         |
-| `bun run check`       | Type check and Svelte check in every package |
-| `bun run db:generate` | Write a migration from the shared schema     |
-| `bun run db:migrate`  | Apply migrations to Neon                     |
-| `bun run deploy:api`  | `wrangler deploy` the Worker                 |
+| Command                      | What it does                                 |
+| ---------------------------- | -------------------------------------------- |
+| `bun run dev:api`            | Worker under `wrangler dev`                  |
+| `bun run dev:web`            | SvelteKit dev server                         |
+| `bun run check`              | Type check and Svelte check in every package |
+| `bun run db:generate`        | Write a migration from the shared schema     |
+| `bun run db:migrate`         | Apply migrations to Neon                     |
+| `bun run deploy:api`         | `wrangler deploy` the Worker                 |
+| `bun scripts/smoke.ts [url]` | Five-call check of a running Worker          |
 
 `bun run a && b` does not chain in Bun, so each task is its own script. Run them one at a time.
 

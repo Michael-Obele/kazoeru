@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
-	import StarIcon from "@lucide/svelte/icons/star";
-	import StarOffIcon from "@lucide/svelte/icons/star-off";
 	import { toast } from "svelte-sonner";
 	import NeedsAttention from "#lib/components/blocks/needs-attention.svelte";
 	import Sparkline from "#lib/components/blocks/sparkline.svelte";
 	import VerdictBadge from "#lib/components/blocks/verdict-badge.svelte";
+	import VisibilityToggle from "#lib/components/blocks/visibility-toggle.svelte";
+	import WatchButton from "#lib/components/blocks/watch-button.svelte";
 	import { Badge } from "#lib/components/ui/badge";
 	import { Button } from "#lib/components/ui/button";
 	import { Checkbox } from "#lib/components/ui/checkbox";
@@ -14,7 +14,7 @@
 	import * as Select from "#lib/components/ui/select";
 	import * as Table from "#lib/components/ui/table";
 	import * as Tooltip from "#lib/components/ui/tooltip";
-	import { addSite, setVisibility, toggleWatch } from "#lib/remote";
+	import { addSite } from "#lib/remote";
 	import { type SortKey, portfolioHref, SITE_KINDS } from "#lib/portfolio";
 	import { formatChange, percentChange } from "#lib/series";
 	import { verdictOf } from "#lib/verdict";
@@ -53,15 +53,11 @@
 		addSite.fields.kind.set(value as (typeof KINDS)[number]);
 	}
 
-	for (const remote of [addSite, setVisibility, toggleWatch]) {
-		$effect(() => {
-			const success =
-				"success" in (remote.result ?? {})
-					? remote.result?.success
-					: undefined;
-			if (success) toast.success(success);
-		});
-	}
+	// Row forms (watch, visibility) toast from their own blocks.
+	$effect(() => {
+		const success = addSite.result?.success;
+		if (success) toast.success(success);
+	});
 
 	function lastSeen(value: string | null): string {
 		return value ? value.slice(0, 10) : "never";
@@ -109,30 +105,34 @@
 		</div>
 	{/if}
 
-	<div class="mt-6 flex flex-col gap-3">
-		<nav aria-label="Filter by kind" class="flex flex-wrap gap-2">
+	<div
+		class="mt-6 flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between"
+	>
+		<nav aria-label="Filter by kind" class="flex flex-wrap items-center gap-2">
+			<span class="text-sm font-medium text-foreground">Kind</span>
 			{#each KIND_FILTERS as filter (filter.label)}
 				{@const active = filter.kind === data.kind}
 				<Button
 					href={portfolioHref(data.sort, filter.kind, resolve("/"))}
-					variant={active ? "secondary" : "outline"}
+					variant={active ? "default" : "outline"}
 					size="sm"
 					aria-current={active ? "true" : undefined}
-					class="pointer-coarse:h-11"
+					class="pointer-coarse:min-h-11"
 				>
 					{filter.label}
 				</Button>
 			{/each}
 		</nav>
-		<nav aria-label="Sort by" class="flex flex-wrap gap-2">
+		<nav aria-label="Sort by" class="flex flex-wrap items-center gap-2">
+			<span class="text-sm font-medium text-foreground">Sort by</span>
 			{#each SORT_OPTIONS as option (option.key)}
 				{@const active = option.key === data.sort}
 				<Button
 					href={portfolioHref(option.key, data.kind, resolve("/"))}
-					variant={active ? "secondary" : "outline"}
+					variant={active ? "default" : "outline"}
 					size="sm"
 					aria-current={active ? "true" : undefined}
-					class="pointer-coarse:h-11"
+					class="pointer-coarse:min-h-11"
 				>
 					{option.label}
 				</Button>
@@ -159,18 +159,27 @@
 							<Table.Head>Property</Table.Head>
 							<Table.Head>Status</Table.Head>
 							{#if data.admin}
-								<Table.Head>Trend 14d</Table.Head>
+								<Table.Head class="hidden lg:table-cell">Trend 14d</Table.Head>
 							{/if}
-							<Table.Head class="text-right">Visitors 24h</Table.Head>
-							<Table.Head class="text-right">Visitors 7d</Table.Head>
-							<Table.Head class="text-right">Visitors 30d</Table.Head>
+							<Table.Head class="hidden text-right lg:table-cell"
+								>Visitors 24h</Table.Head
+							>
+							<Table.Head class="hidden text-right sm:table-cell"
+								>Visitors 7d</Table.Head
+							>
+							<Table.Head class="text-right">
+								<span class="sm:hidden" aria-hidden="true">30d</span>
+								<span class="sr-only sm:not-sr-only">Visitors 30d</span>
+							</Table.Head>
 							{#if data.admin}
-								<Table.Head class="text-right"
+								<Table.Head class="hidden text-right sm:table-cell"
 									>vs previous 30d</Table.Head
 								>
-								<Table.Head>Visibility</Table.Head>
+								<Table.Head class="hidden sm:table-cell">Visibility</Table.Head>
 							{/if}
-							<Table.Head class="text-right">Last seen</Table.Head>
+							<Table.Head class="hidden text-right sm:table-cell"
+								>Last seen</Table.Head
+							>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -193,39 +202,18 @@
 						{#each data.sites as site (site.key)}
 							<Table.Row>
 								{#if data.user}
-									<Table.Cell>
-										<form {...toggleWatch}>
-											<input
-												{...toggleWatch.fields.key.as(
-													"hidden",
-													site.key,
-												)}
-											/>
-											<Button
-												type="submit"
-												variant="ghost"
-												size="icon-sm"
-												class="text-muted-foreground"
-												aria-label={watched.has(site.key)
-													? `Unwatch ${site.name}`
-													: `Watch ${site.name}`}
-												title={watched.has(site.key)
-													? "Unwatch"
-													: "Watch"}
-											>
-												{#if watched.has(site.key)}
-													<StarIcon class="fill-current" />
-												{:else}
-													<StarOffIcon />
-												{/if}
-											</Button>
-										</form>
+									<Table.Cell class="px-2">
+										<WatchButton
+											siteKey={site.key}
+											siteName={site.name}
+											watched={watched.has(site.key)}
+										/>
 									</Table.Cell>
 								{/if}
-								<Table.Cell>
-									<div class="flex items-center gap-2">
+								<Table.Cell class="max-w-[22rem] px-2 whitespace-normal">
+									<div class="flex flex-wrap items-center gap-2">
 										<a
-											class="font-medium underline-offset-4 hover:underline"
+											class="font-medium break-words underline-offset-4 hover:underline"
 											href={resolve("/[site]", {
 												site: site.key,
 											})}
@@ -235,29 +223,29 @@
 										<Badge variant="outline">{site.kind}</Badge>
 									</div>
 								</Table.Cell>
-								<Table.Cell>
+								<Table.Cell class="px-2">
 									<VerdictBadge verdict={verdictOf(site)} />
 								</Table.Cell>
 								{#if data.admin}
 									{@const series = data.sparks[site.key] ?? []}
-									<Table.Cell>
+									<Table.Cell class="hidden px-2 lg:table-cell">
 										<Sparkline
 											values={series}
 											label={sparkLabel(site.name, series)}
 										/>
 									</Table.Cell>
 								{/if}
-								<Table.Cell class="text-right tabular-nums"
+								<Table.Cell class="hidden px-2 text-right tabular-nums lg:table-cell"
 									>{site.visitors1}</Table.Cell
 								>
-								<Table.Cell class="text-right tabular-nums"
+								<Table.Cell class="hidden px-2 text-right tabular-nums sm:table-cell"
 									>{site.visitors7}</Table.Cell
 								>
-								<Table.Cell class="text-right tabular-nums"
+								<Table.Cell class="px-2 text-right tabular-nums"
 									>{site.visitors30}</Table.Cell
 								>
 								{#if data.admin}
-									<Table.Cell class="text-right tabular-nums">
+									<Table.Cell class="hidden px-2 text-right tabular-nums sm:table-cell">
 										{@const delta = formatChange(
 											percentChange(site.visitors30, site.previous30),
 										)}
@@ -273,33 +261,15 @@
 											<span class="text-muted-foreground">—</span>
 										{/if}
 									</Table.Cell>
-									<Table.Cell>
-										<form {...setVisibility}>
-											<input
-												{...setVisibility.fields.key.as(
-													"hidden",
-													site.key,
-												)}
-											/>
-											<input
-												{...setVisibility.fields.public.as(
-													"hidden",
-													!site.public,
-												)}
-											/>
-											<button
-												type="submit"
-												class="text-xs whitespace-nowrap text-muted-foreground underline underline-offset-4 hover:text-foreground"
-											>
-												{site.public
-													? "public · make private"
-													: "private · make public"}
-											</button>
-										</form>
+									<Table.Cell class="hidden px-2 sm:table-cell">
+										<VisibilityToggle
+											siteKey={site.key}
+											isPublic={site.public}
+										/>
 									</Table.Cell>
 								{/if}
 								<Table.Cell
-									class="text-right tabular-nums text-muted-foreground"
+									class="hidden px-2 text-right tabular-nums text-muted-foreground sm:table-cell"
 								>
 									{lastSeen(site.lastSeen)}
 								</Table.Cell>

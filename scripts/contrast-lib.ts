@@ -52,7 +52,7 @@ export function oklchToLinearSrgb({ l, c, h }: Oklch): Rgb {
   ];
 }
 
-function encodeSrgb(linear: number): number {
+export function encodeSrgb(linear: number): number {
   return linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
 }
 

@@ -1,9 +1,11 @@
 // WCAG AAA contrast check of the colour tokens in apps/web/src/routes/layout.css.
 // Usage: bun scripts/contrast.ts   (exits 1 when a pair fails or a token cannot be parsed)
 
-// The runtime globals, typed locally so the check needs no Node or Bun type package.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+// The runtime global, typed locally so the check needs no Node type package.
 declare const process: { exit(code: number): never };
-declare const Bun: { file(path: URL): { text(): Promise<string> } };
 
 import {
   compositeOver,
@@ -14,7 +16,7 @@ import {
   type Rgb,
 } from "./contrast-lib";
 
-const CSS_URL = new URL("../apps/web/src/routes/layout.css", import.meta.url);
+const CSS_PATH = fileURLToPath(new URL("../apps/web/src/routes/layout.css", import.meta.url));
 const TEXT_REQUIRED = 7;
 const NON_TEXT_REQUIRED = 3;
 
@@ -166,94 +168,119 @@ const NON_TEXT_PAIRS: Pair[] = [
   },
 ];
 
-const unparsed: string[] = [];
-const missing: string[] = [];
-
 /** Resolves a token to linear sRGB, or null when it is absent or not oklch. Translucent tokens are composited over `backdrop`. */
 function resolveToken(
   name: string,
   tokens: Record<string, string>,
   mode: Mode,
+  issues: string[],
   backdrop?: Rgb,
 ): Rgb | null {
   const raw = tokens[name];
   if (raw === undefined) {
-    missing.push(`${mode}: --${name} is not defined`);
+    issues.push(`${mode}: --${name} is not defined`);
     return null;
   }
   const value = parseOklch(raw);
   if (!value) {
-    unparsed.push(`${mode}: --${name}: ${raw}`);
+    issues.push(`${mode}: --${name}: ${raw}`);
     return null;
   }
   const rgb = oklchToLinearSrgb(value);
   if (value.alpha >= 1) return rgb;
   if (!backdrop) {
-    unparsed.push(`${mode}: --${name} is translucent with no backdrop: ${raw}`);
+    issues.push(`${mode}: --${name} is translucent with no backdrop: ${raw}`);
     return null;
   }
   return compositeOver(rgb, value.alpha, backdrop);
 }
 
 /** Resolves a background spec, compositing a tinted token over its `over` token. */
-function resolveBackdrop(spec: Backdrop, tokens: Record<string, string>, mode: Mode): Rgb | null {
-  if (spec.alpha === undefined) return resolveToken(spec.token, tokens, mode);
-  const base = resolveToken(spec.token, tokens, mode);
+function resolveBackdrop(
+  spec: Backdrop,
+  tokens: Record<string, string>,
+  mode: Mode,
+  issues: string[],
+): Rgb | null {
+  if (spec.alpha === undefined) return resolveToken(spec.token, tokens, mode, issues);
+  const base = resolveToken(spec.token, tokens, mode, issues);
   if (!base) return null;
-  const under = spec.over ? resolveToken(spec.over, tokens, mode) : null;
+  const under = spec.over ? resolveToken(spec.over, tokens, mode, issues) : null;
   if (!under) return null;
   return compositeOver(base, spec.alpha, under);
 }
 
-interface Row {
+export interface Row {
   mode: Mode;
   label: string;
   ratio: number | null;
   required: number;
+  passed: boolean;
 }
 
-function evaluate(pair: Pair, tokens: Record<string, string>, mode: Mode): Row {
-  const bg = resolveBackdrop(pair.bg, tokens, mode);
-  const fg = bg ? resolveToken(pair.fg, tokens, mode, bg) : null;
+export interface RunResult {
+  rows: Row[];
+  failed: boolean;
+  /** Missing or unparsable tokens, each prefixed with its mode. Empty when every token resolves. */
+  unparsed: string[];
+}
+
+function evaluate(pair: Pair, tokens: Record<string, string>, mode: Mode, issues: string[]): Row {
+  const bg = resolveBackdrop(pair.bg, tokens, mode, issues);
+  const fg = bg ? resolveToken(pair.fg, tokens, mode, issues, bg) : null;
   const ratio = fg && bg ? contrastRatio(fg, bg) : null;
-  return { mode, label: pair.label, ratio, required: pair.required };
+  return {
+    mode,
+    label: pair.label,
+    ratio,
+    required: pair.required,
+    passed: ratio !== null && ratio >= pair.required,
+  };
 }
 
-async function main(): Promise<void> {
-  const css = await Bun.file(CSS_URL).text();
+/** Checks every pair in both themes of the stylesheet at `cssPath`. Prints nothing. */
+export function run(cssPath: string): RunResult {
+  const css = readFileSync(cssPath, "utf8");
   const themes: Record<Mode, Record<string, string>> = {
     light: parseTokens(css, ":root"),
     dark: parseTokens(css, ".dark"),
   };
-  if (Object.keys(themes.light).length === 0) missing.push("light: no :root block found");
-  if (Object.keys(themes.dark).length === 0) missing.push("dark: no .dark block found");
+  const unparsed: string[] = [];
+  if (Object.keys(themes.light).length === 0) unparsed.push("light: no :root block found");
+  if (Object.keys(themes.dark).length === 0) unparsed.push("dark: no .dark block found");
 
   const rows: Row[] = [];
   for (const mode of ["light", "dark"] as const) {
     for (const pair of [...TEXT_PAIRS, ...NON_TEXT_PAIRS]) {
-      rows.push(evaluate(pair, themes[mode], mode));
+      rows.push(evaluate(pair, themes[mode], mode, unparsed));
     }
   }
 
-  const failures = rows.filter((row) => row.ratio === null || row.ratio < row.required);
+  const failed = rows.some((row) => !row.passed) || unparsed.length > 0;
+  return { rows, failed, unparsed };
+}
+
+function printReport({ rows, unparsed }: RunResult): void {
   const labelWidth = Math.max(...rows.map((row) => row.label.length));
 
   console.log(
     `${"RESULT".padEnd(6)} ${"MODE".padEnd(6)} ${"PAIR".padEnd(labelWidth)}  RATIO  REQUIRED`,
   );
   for (const row of rows) {
-    const passed = row.ratio !== null && row.ratio >= row.required;
     const ratio = row.ratio === null ? "  n/a" : row.ratio.toFixed(2).padStart(5);
     console.log(
-      `${(passed ? "PASS" : "FAIL").padEnd(6)} ${row.mode.padEnd(6)} ${row.label.padEnd(labelWidth)}  ${ratio}  ${row.required.toFixed(1)}:1`,
+      `${(row.passed ? "PASS" : "FAIL").padEnd(6)} ${row.mode.padEnd(6)} ${row.label.padEnd(labelWidth)}  ${ratio}  ${row.required.toFixed(1)}:1`,
     );
   }
 
-  for (const issue of [...missing, ...unparsed]) console.log(`UNPARSED ${issue}`);
+  for (const issue of unparsed) console.log(`UNPARSED ${issue}`);
 
-  const passedCount = rows.length - failures.length;
+  const passedCount = rows.filter((row) => row.passed).length;
   console.log(`\n${passedCount}/${rows.length} pairs pass.`);
-  process.exit(failures.length > 0 || missing.length > 0 || unparsed.length > 0 ? 1 : 0);
 }
 
-await main();
+if (import.meta.main) {
+  const result = run(CSS_PATH);
+  printReport(result);
+  process.exit(result.failed ? 1 : 0);
+}

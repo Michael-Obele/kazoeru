@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   compositeOver,
   contrastRatio,
+  encodeSrgb,
   oklchToLinearSrgb,
   parseOklch,
   parseTokens,
@@ -35,6 +36,37 @@ describe("oklchToLinearSrgb", () => {
   test("white and black map to 1 and 0 on every channel", () => {
     for (const channel of WHITE) expect(channel).toBeCloseTo(1, 4);
     for (const channel of BLACK) expect(channel).toBeCloseTo(0, 4);
+  });
+});
+
+describe("chromatic oklch to sRGB", () => {
+  // Each value is the CSS Color 4 sRGB primary written in OKLCH. After gamma encoding and
+  // clamping, every channel must land within 2 of the 0 to 255 target.
+  const cases: Array<[string, string, [number, number, number]]> = [
+    ["red", "oklch(0.628 0.2577 29.23)", [255, 0, 0]],
+    ["blue", "oklch(0.452 0.3132 264.05)", [0, 0, 255]],
+    ["green", "oklch(0.866 0.2948 142.5)", [0, 255, 0]],
+  ];
+
+  for (const [name, css, target] of cases) {
+    test(`${name} (${css}) converts to about rgb(${target.join(", ")})`, () => {
+      const value = parseOklch(css);
+      if (!value) throw new Error(`parseOklch rejected ${css}`);
+      const bytes = oklchToLinearSrgb(value).map((channel) =>
+        Math.round(encodeSrgb(channel) * 255),
+      );
+      bytes.forEach((byte, index) => {
+        expect(Math.abs(byte - target[index])).toBeLessThanOrEqual(2);
+      });
+    });
+  }
+
+  test("pure red on white is about 4.0:1", () => {
+    const value = parseOklch("oklch(0.628 0.2577 29.23)");
+    if (!value) throw new Error("parseOklch rejected the red primary");
+    const ratio = contrastRatio(oklchToLinearSrgb(value), WHITE);
+    expect(ratio).toBeGreaterThanOrEqual(3.99);
+    expect(ratio).toBeLessThanOrEqual(4.0);
   });
 });
 

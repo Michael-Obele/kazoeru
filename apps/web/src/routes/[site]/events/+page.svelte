@@ -4,7 +4,7 @@
 	import EmptyState from "#lib/components/blocks/empty-state.svelte";
 	import { Card, CardContent, CardHeader, CardTitle } from "#lib/components/ui/card";
 	import * as Table from "#lib/components/ui/table";
-	import { groupTools, shortText } from "#lib/events";
+	import { groupTools, propBarRows, shortText } from "#lib/events";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
@@ -31,9 +31,6 @@
 		return JSON.stringify(value);
 	}
 
-	function valueLabel(value: string): string {
-		return value === "" ? "(empty)" : value;
-	}
 </script>
 
 <svelte:head>
@@ -129,15 +126,16 @@
 					<p class="text-sm text-muted-foreground">No props recorded for this event.</p>
 				{:else}
 					<div class="grid min-w-0 gap-4">
-						{#each data.props as shape (shape.prop)}
-							<section class="grid min-w-0 gap-2" aria-labelledby={`prop-${shape.prop}`}>
-								<h4 id={`prop-${shape.prop}`} class="font-mono text-sm font-medium">{shape.prop}</h4>
+						{#each data.props as shape, i (shape.prop)}
+							<!-- The id comes from the index, so a prop key with spaces or quotes still makes a valid id. -->
+							<section class="grid min-w-0 gap-2" aria-labelledby={`prop-${i}`}>
+								<h4 id={`prop-${i}`} class="font-mono text-sm font-medium">{shape.prop}</h4>
 								<BarList
 									label={`Top values for ${shape.prop}`}
 									mono
 									bordered={false}
 									unit="events"
-									rows={shape.values.map((item) => ({ name: valueLabel(item.value), views: item.n }))}
+									rows={propBarRows(shape.values)}
 								/>
 							</section>
 						{/each}

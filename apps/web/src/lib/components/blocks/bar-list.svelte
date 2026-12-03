@@ -8,7 +8,8 @@
 		bordered = true,
 		unit = "views",
 	}: {
-		rows: { name: string; views: number; visitors?: number }[];
+		/** `key` identifies a row in the each block. It defaults to `name`, and needs its own value when two rows can show the same name. */
+		rows: { key?: string; name: string; views: number; visitors?: number }[];
 		label: string;
 		mono?: boolean;
 		bordered?: boolean;
@@ -26,7 +27,7 @@
 	aria-label={label}
 	class={["grid min-w-0 gap-3", bordered && "rounded-xl border bg-card p-4"]}
 >
-	{#each rows as row (row.name)}
+	{#each rows as row (row.key ?? row.name)}
 		<li class="min-w-0">
 			<div class="flex min-w-0 items-baseline justify-between gap-4 text-sm">
 				<span class="min-w-0 truncate {mono ? 'font-mono' : ''}" title={row.name}>

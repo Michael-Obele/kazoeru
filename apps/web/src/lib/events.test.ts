@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { groupTools, shapeProps, shortText } from "./events";
+import { groupTools, pickSelected, propBarRows, shapeProps, shortText } from "./events";
 
 describe("groupTools", () => {
   test("splits tool: names from the rest and keeps order", () => {
@@ -76,15 +76,34 @@ describe("shapeProps", () => {
     expect(shaped.map((row) => row.prop)).toEqual(["alpha", "zeta"]);
   });
 
-  test("keeps exactly keyLimit props and valueLimit values, no more", () => {
-    const rows = ["a", "b", "c"].flatMap((prop, p) =>
-      ["x", "y", "z"].map((value, v) => ({ prop, value, n: 10 - p - v })),
-    );
+  test("keeps the first keyLimit props and valueLimit values, in order, and drops the rest", () => {
+    const rows = [
+      { prop: "a", value: "x", n: 9 },
+      { prop: "a", value: "y", n: 8 },
+      { prop: "a", value: "z", n: 7 },
+      { prop: "b", value: "x", n: 5 },
+      { prop: "b", value: "y", n: 4 },
+      { prop: "c", value: "x", n: 1 },
+    ];
 
-    const shaped = shapeProps(rows, 2, 2);
-
-    expect(shaped.map((row) => row.prop)).toEqual(["a", "b"]);
-    expect(shaped.every((row) => row.values.length === 2)).toBe(true);
+    expect(shapeProps(rows, 2, 2)).toEqual([
+      {
+        prop: "a",
+        total: 24,
+        values: [
+          { value: "x", n: 9 },
+          { value: "y", n: 8 },
+        ],
+      },
+      {
+        prop: "b",
+        total: 9,
+        values: [
+          { value: "x", n: 5 },
+          { value: "y", n: 4 },
+        ],
+      },
+    ]);
   });
 
   test("a limit larger than the data keeps everything", () => {
@@ -95,6 +114,83 @@ describe("shapeProps", () => {
 
   test("empty input gives an empty list", () => {
     expect(shapeProps([])).toEqual([]);
+  });
+
+  test("ranks props by the total the query reports, even when the kept values are small", () => {
+    // The query keeps only the top values per prop, so the rows here undercount `busy`.
+    const shaped = shapeProps(
+      [
+        { prop: "busy", value: "x", n: 1, total: 50 },
+        { prop: "plan", value: "pro", n: 3, total: 3 },
+      ],
+      1,
+      5,
+    );
+
+    expect(shaped.map((row) => [row.prop, row.total])).toEqual([["busy", 50]]);
+  });
+
+  test("the total reported by the query survives a shortened value list", () => {
+    const shaped = shapeProps([{ prop: "busy", value: "x", n: 2, total: 40 }], 5, 5);
+
+    expect(shaped).toEqual([{ prop: "busy", total: 40, values: [{ value: "x", n: 2 }] }]);
+  });
+
+  test("merges repeated (prop, value) rows so each value appears once", () => {
+    const shaped = shapeProps([
+      { prop: "plan", value: "pro", n: 2 },
+      { prop: "plan", value: "pro", n: 3 },
+    ]);
+
+    expect(shaped).toEqual([{ prop: "plan", total: 5, values: [{ value: "pro", n: 5 }] }]);
+  });
+});
+
+describe("propBarRows", () => {
+  test("an empty value is labelled (empty) but keeps the raw value as its key", () => {
+    const rows = propBarRows([
+      { value: "", n: 2 },
+      { value: "(empty)", n: 1 },
+    ]);
+
+    expect(rows).toEqual([
+      { key: "", name: "(empty)", views: 2 },
+      { key: "(empty)", name: "(empty)", views: 1 },
+    ]);
+    expect(new Set(rows.map((row) => row.key)).size).toBe(2);
+  });
+
+  test("keeps the count as views and the value as the display name for ordinary values", () => {
+    expect(propBarRows([{ value: "pro", n: 4 }])).toEqual([{ key: "pro", name: "pro", views: 4 }]);
+  });
+});
+
+describe("pickSelected", () => {
+  const names = ["signup", "tool:search"];
+
+  test("null when the query string is absent", () => {
+    expect(pickSelected(null, names)).toBeNull();
+  });
+
+  test("null when the query string is empty", () => {
+    expect(pickSelected("", names)).toBeNull();
+  });
+
+  test("null for a name longer than 300 characters", () => {
+    expect(pickSelected("a".repeat(301), ["a".repeat(301)])).toBeNull();
+  });
+
+  test("null for a name the page does not list", () => {
+    expect(pickSelected("admin-export", names)).toBeNull();
+  });
+
+  test("returns the name when the page lists it", () => {
+    expect(pickSelected("tool:search", names)).toBe("tool:search");
+  });
+
+  test("accepts a name of exactly 300 characters when it is listed", () => {
+    const long = "b".repeat(300);
+    expect(pickSelected(long, [long])).toBe(long);
   });
 });
 

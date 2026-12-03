@@ -218,11 +218,13 @@ export async function eventSummary(
   }));
 }
 
-export type PropBreakdownRow = { prop: string; value: string; n: number };
+export type PropBreakdownRow = { prop: string; value: string; n: number; total: number };
 
 /**
- * Prop key and value counts for one event name. Every value is a bound parameter. Values are cut to
- * 200 characters, and at most 500 pairs come back, most frequent first.
+ * Prop key and value counts for one event name, in one statement. Each prop keeps its top 5 values
+ * by count, and `total` is that prop's count over all its values, so a prop with many small values
+ * cannot push other props out of the result. A JSON null and an empty string both count as "".
+ * Every value is a bound parameter. Values are cut to 200 characters. At most 200 rows come back.
  */
 export async function propBreakdown(
   siteKey: string,
@@ -232,34 +234,44 @@ export async function propBreakdown(
   if (!isValidSiteKey(siteKey)) return [];
 
   const eventName = name.slice(0, 300);
-  const { rows } = await db.execute<{ prop: string; value: string | null; n: number }>(sql`
-		select
-			kv.key as prop,
-			left(kv.value, 200) as value,
-			count(*)::int as n
-		from events e
-		cross join lateral jsonb_each_text(
-			case when jsonb_typeof(e.props) = 'object' then e.props else '{}'::jsonb end
-		) as kv
-		where e.site = ${siteKey}
-			and e.name = ${eventName}
-			and e.is_bot = false
-			and e.ts >= ${since(days).toISOString()}::timestamptz
-		group by kv.key, left(kv.value, 200)
-		order by count(*) desc
-		limit 500
+  const { rows } = await db.execute<{ prop: string; value: string; n: number; total: number }>(sql`
+		with counts as (
+			select
+				kv.key as prop,
+				coalesce(left(kv.value, 200), '') as value,
+				count(*)::int as n
+			from events e
+			cross join lateral jsonb_each_text(
+				case when jsonb_typeof(e.props) = 'object' then e.props else '{}'::jsonb end
+			) as kv
+			where e.site = ${siteKey}
+				and e.name = ${eventName}
+				and e.is_bot = false
+				and e.ts >= ${since(days).toISOString()}::timestamptz
+			group by kv.key, coalesce(left(kv.value, 200), '')
+		),
+		ranked as (
+			select
+				prop,
+				value,
+				n,
+				row_number() over (partition by prop order by n desc, value collate "C" asc) as rn,
+				(sum(n) over (partition by prop))::int as total
+			from counts
+		)
+		select prop, value, n, total
+		from ranked
+		where rn <= 5
+		order by total desc, prop collate "C" asc, n desc, value collate "C" asc
+		limit 200
 	`);
 
-  // A JSON null and an empty string both arrive as "", so their counts merge to keep (prop, value) unique.
-  const merged = new Map<string, PropBreakdownRow>();
-  for (const row of rows) {
-    const value = row.value ?? "";
-    const key = `${row.prop}\u0000${value}`;
-    const hit = merged.get(key);
-    if (hit) hit.n += Number(row.n);
-    else merged.set(key, { prop: row.prop, value, n: Number(row.n) });
-  }
-  return [...merged.values()];
+  return rows.map((row) => ({
+    prop: row.prop,
+    value: row.value,
+    n: Number(row.n),
+    total: Number(row.total),
+  }));
 }
 
 export async function referrers(siteKey: string, days: number, limit = 10): Promise<ReferrerRow[]> {

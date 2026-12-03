@@ -2,7 +2,7 @@ import { error } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
 import { isAdmin } from "#lib/server/authz";
 import { eventSummary, propBreakdown, recentEvents, siteSummary } from "#lib/server/queries";
-import { shapeProps } from "#lib/events";
+import { pickSelected, shapeProps } from "#lib/events";
 
 const DAYS = 30;
 const NAME_LIMIT = 50;
@@ -24,9 +24,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const truncated = summary.length > NAME_LIMIT;
 
   // Only a name the page lists may be selected, so a crafted query string cannot probe other names.
-  const requested = url.searchParams.get("name")?.slice(0, NAME_MAX) ?? null;
-  const selected =
-    requested !== null && names.some((row) => row.name === requested) ? requested : null;
+  const selected = pickSelected(
+    url.searchParams.get("name"),
+    names.map((row) => row.name),
+    NAME_MAX,
+  );
 
   const props = selected === null ? [] : shapeProps(await propBreakdown(site.key, selected, DAYS));
 

@@ -201,6 +201,78 @@ describe("createKnownSites", () => {
     expect(await known.has("souk")).toBe(true);
   });
 
+  test("a timed-out load is not started again while the first one is still pending", async () => {
+    const clock = fakeClock();
+    let calls = 0;
+    const known = createKnownSites(
+      () => {
+        calls++;
+        return new Promise<string[]>(() => {});
+      },
+      60_000,
+      clock.now,
+      20,
+      1,
+    );
+
+    // Each cycle: the caller times out, the backoff window passes, and the next caller arrives.
+    for (let cycle = 0; cycle < 4; cycle++) {
+      expect(await rejects(known.has("souk"))).toBe(true);
+      clock.advance(1);
+    }
+    expect(calls).toBe(1);
+  });
+
+  test("a load that settles after the caller timed out fills the cache and clears the backoff", async () => {
+    let calls = 0;
+    let finish: (keys: string[]) => void = () => {};
+    const known = createKnownSites(
+      () => {
+        calls++;
+        return new Promise<string[]>((resolve) => {
+          finish = resolve;
+        });
+      },
+      60_000,
+      fakeClock().now,
+      20,
+    );
+
+    expect(await rejects(known.has("souk"))).toBe(true);
+    finish(["souk"]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(await known.has("souk")).toBe(true);
+    expect(calls).toBe(1);
+  });
+
+  test("a load that fails after the caller timed out keeps the backoff", async () => {
+    const clock = fakeClock();
+    let calls = 0;
+    let fail: (error: Error) => void = () => {};
+    const known = createKnownSites(
+      () => {
+        calls++;
+        return new Promise<string[]>((_, reject) => {
+          fail = reject;
+        });
+      },
+      60_000,
+      clock.now,
+      20,
+    );
+
+    expect(await rejects(known.has("souk"))).toBe(true);
+    fail(new Error("db down"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(await rejects(known.has("souk"))).toBe(true);
+    expect(calls).toBe(1);
+    clock.advance(RETRY_BACKOFF_MS);
+    expect(await rejects(known.has("souk"))).toBe(true);
+    expect(calls).toBe(2);
+  });
+
   test("a load that throws synchronously is treated as a failed load", async () => {
     const known = createKnownSites(
       () => {

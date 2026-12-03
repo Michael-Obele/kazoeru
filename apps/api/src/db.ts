@@ -79,47 +79,59 @@ export function createKnownSites(
   ttlMs = 60_000,
   now: () => number = Date.now,
   timeoutMs = LOAD_TIMEOUT_MS,
+  backoffMs = RETRY_BACKOFF_MS,
 ) {
   let keys: Set<string> | null = null;
   let loadedAt = 0;
   let retryAt = 0;
-  let inflight: Promise<Set<string>> | null = null;
+  /** The raw load, set while `load` has not settled. A caller's timeout never clears it. */
+  let pending: Promise<Set<string>> | null = null;
 
-  /** `load` runs under a timer. A synchronous throw from `load` becomes a rejection. */
-  function loadWithTimeout(): Promise<string[]> {
+  /** Starts the raw load. A synchronous throw from `load` becomes a rejection. */
+  function startLoad(): Promise<Set<string>> {
+    const settled = Promise.resolve()
+      .then(load)
+      .then(
+        (list) => {
+          keys = new Set(list);
+          loadedAt = now();
+          retryAt = 0;
+          return keys;
+        },
+        (error: unknown) => {
+          retryAt = now() + backoffMs;
+          throw error;
+        },
+      )
+      .finally(() => {
+        pending = null;
+      });
+    // A caller that timed out never reads this promise. The no-op handler keeps it from
+    // surfacing as an unhandled rejection.
+    settled.catch(() => undefined);
+    pending = settled;
+    return settled;
+  }
+
+  /** Waits for `promise` or rejects with a timeout error. The promise itself keeps running. */
+  function waitFor(promise: Promise<Set<string>>): Promise<Set<string>> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error("site load timed out")), timeoutMs);
     });
-    return Promise.race([Promise.resolve().then(load), timeout]).finally(() => clearTimeout(timer));
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
   }
 
   async function get(): Promise<Set<string>> {
     if (keys && now() - loadedAt < ttlMs) return keys;
-    if (!inflight) {
-      if (now() < retryAt) {
-        if (keys) return keys;
-        throw new Error("site load is backing off");
-      }
-      inflight = loadWithTimeout()
-        .then(
-          (list) => {
-            keys = new Set(list);
-            loadedAt = now();
-            retryAt = 0;
-            return keys;
-          },
-          (error: unknown) => {
-            retryAt = now() + RETRY_BACKOFF_MS;
-            throw error;
-          },
-        )
-        .finally(() => {
-          inflight = null;
-        });
+    // Reuse a pending load. Otherwise start one, unless the backoff window is still open.
+    const raw = pending ?? (now() < retryAt ? null : startLoad());
+    if (!raw) {
+      if (keys) return keys;
+      throw new Error("site load is backing off");
     }
     try {
-      return await inflight;
+      return await waitFor(raw);
     } catch (error) {
       if (keys) return keys;
       throw error;

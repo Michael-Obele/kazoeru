@@ -110,7 +110,8 @@ export async function collectWith(
     let isKnown: boolean;
     try {
       isKnown = await deps.known.has(body.k);
-    } catch {
+    } catch (error) {
+      console.error("site lookup failed", errorSummary(error));
       return new Response(null, { status: 503, headers: CORS });
     }
     if (!isKnown) return new Response(null, { status: 204, headers: CORS });
@@ -136,10 +137,18 @@ export async function collectWith(
     return new Response(null, { status: 204, headers: CORS });
   } catch (error) {
     // Any error that escapes the steps above still answers with CORS, so the browser shows the 500.
-    // Only the error is logged. The request body is never written to the log.
-    console.error("collect failed", error);
+    // Drizzle error messages carry the SQL and its bound values, so only a safe summary is logged.
+    console.error("collect failed", errorSummary(error));
     return new Response(null, { status: 500, headers: CORS });
   }
+}
+
+/** The error class and a string `code`, never the message or cause. */
+export function errorSummary(error: unknown): { name: string; code?: string } {
+  const name = error instanceof Error ? error.name : "unknown";
+  const code =
+    typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+  return typeof code === "string" ? { name, code } : { name };
 }
 
 function tracker(): Response {

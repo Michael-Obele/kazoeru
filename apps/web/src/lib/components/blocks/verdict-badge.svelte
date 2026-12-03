@@ -32,15 +32,17 @@
 	const Icon = $derived(ICONS[verdict]);
 </script>
 
-<Tooltip.Root>
-	<Tooltip.Trigger>
-		{#snippet child({ props })}
-			<Badge {...props} variant={VARIANTS[verdict]}>
-				<Icon class="size-3.5" aria-hidden="true" />
-				{VERDICT_LABEL[verdict]}
-				<span class="sr-only">: {VERDICT_HINT[verdict]}</span>
-			</Badge>
-		{/snippet}
-	</Tooltip.Trigger>
-	<Tooltip.Content>{VERDICT_HINT[verdict]}</Tooltip.Content>
-</Tooltip.Root>
+<Tooltip.Provider>
+	<Tooltip.Root>
+		<Tooltip.Trigger>
+			{#snippet child({ props })}
+				<Badge {...props} variant={VARIANTS[verdict]}>
+					<Icon class="size-3.5" aria-hidden="true" />
+					{VERDICT_LABEL[verdict]}
+					<span class="sr-only">: {VERDICT_HINT[verdict]}</span>
+				</Badge>
+			{/snippet}
+		</Tooltip.Trigger>
+		<Tooltip.Content>{VERDICT_HINT[verdict]}</Tooltip.Content>
+	</Tooltip.Root>
+</Tooltip.Provider>

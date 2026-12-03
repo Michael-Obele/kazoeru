@@ -63,12 +63,21 @@ function defaultDeps(env: Env): CollectDeps {
   };
 }
 
-export async function collect(
+export function collect(request: Request, env: Env, deps?: CollectDeps): Promise<Response> {
+  return collectWith(request, env, () => deps ?? defaultDeps(env));
+}
+
+/**
+ * `collect` with the dependency factory run inside the try, so a throw there still answers
+ * with CORS headers. Exported so a test can make that factory fail.
+ */
+export async function collectWith(
   request: Request,
   env: Env,
-  deps: CollectDeps = defaultDeps(env),
+  makeDeps: () => CollectDeps,
 ): Promise<Response> {
   try {
+    const deps = makeDeps();
     if (request.method !== "POST") return new Response(null, { status: 405, headers: CORS });
 
     // A declared length must be digits. A present but malformed one is a client error.
@@ -82,10 +91,10 @@ export async function collect(
     }
 
     // The declared length is only a cheap first gate. A chunked body is capped as it streams in.
-    const text = await readBoundedBody(request, MAX_BODY_BYTES);
-    if (!text.ok) return new Response(null, { status: text.status, headers: CORS });
+    const bounded = await readBoundedBody(request, MAX_BODY_BYTES);
+    if (!bounded.ok) return new Response(null, { status: bounded.status, headers: CORS });
 
-    const read = readCollectBody(text.text);
+    const read = readCollectBody(bounded.text);
     if (!read.ok) return new Response(null, { status: read.status, headers: CORS });
 
     const parsed = v.safeParse(CollectPayload, read.value);
@@ -125,8 +134,10 @@ export async function collect(
     });
 
     return new Response(null, { status: 204, headers: CORS });
-  } catch {
+  } catch (error) {
     // Any error that escapes the steps above still answers with CORS, so the browser shows the 500.
+    // Only the error is logged. The request body is never written to the log.
+    console.error("collect failed", error);
     return new Response(null, { status: 500, headers: CORS });
   }
 }

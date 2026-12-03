@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import type { events } from "@kazoeru/shared/schema";
-import { collect, type CollectDeps } from "./index";
+import { collect, collectWith, type CollectDeps } from "./index";
 
 type Row = typeof events.$inferInsert;
 
@@ -118,5 +118,21 @@ describe("collect", () => {
 
     expect(res.status).toBe(500);
     expect(res.headers.get(CORS_ORIGIN)).toBe("*");
+  });
+
+  test("a throwing dependency factory still answers 500 with CORS, and logs the failure", async () => {
+    const failure = new Error("deps down");
+    const spy = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await collectWith(jsonPost(knownBody), env, () => {
+        throw failure;
+      });
+
+      expect(res.status).toBe(500);
+      expect(res.headers.get(CORS_ORIGIN)).toBe("*");
+      expect(spy).toHaveBeenCalledWith("collect failed", failure);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

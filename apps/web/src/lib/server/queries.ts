@@ -124,7 +124,8 @@ export async function siteExists(siteKey: string): Promise<boolean> {
 export async function dailySeries(siteKey: string, days: number): Promise<DailyPoint[]> {
   if (!isValidSiteKey(siteKey)) return [];
 
-  const day = sql`date_trunc('day', ${events.ts})`;
+  // UTC, like fillDays: the session time zone must not shift events into a neighbouring day.
+  const day = sql`date_trunc('day', ${events.ts} at time zone 'UTC')`;
 
   const rows = await db
     .select({

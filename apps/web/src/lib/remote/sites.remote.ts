@@ -4,12 +4,14 @@ import { form, getRequestEvent } from "$app/server";
 import { isAdmin } from "#lib/server/authz";
 import {
   addSite as insertSite,
+  isWatching,
   setSiteVisibility,
   siteExists,
   siteVisibleTo,
   toggleWatch as flipWatch,
 } from "#lib/server/queries";
 import { SITE_KEY_RE } from "#lib/site-key";
+import { watchAction } from "#lib/watch";
 
 const KINDS = ["site", "app", "mcp", "cli", "other"] as const;
 const KEY_RULE = "Lowercase letters, digits and dashes only.";
@@ -54,8 +56,12 @@ export const toggleWatch = form(
   async ({ key }) => {
     const user = currentUser();
     if (!user) error(403, "Sign in to watch a property");
-    // Same visibility rule as the page: a private property is missing to non-admins, not forbidden.
-    if (!(await siteVisibleTo(key, isAdmin(user)))) error(404, "No such property");
+
+    // Removing a row needs no visibility check, so a site that turned private stays removable.
+    const watching = await isWatching(user.id, key);
+    // Adding follows the page's rule: a private property is missing to non-admins, not forbidden.
+    const visible = watching || (await siteVisibleTo(key, isAdmin(user)));
+    if (watchAction(watching, visible) === "deny") error(404, "No such property");
 
     await flipWatch(user.id, key);
     return { success: "Watchlist updated." };

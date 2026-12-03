@@ -21,7 +21,7 @@
 	}
 
 	function day(value: string | null): string {
-		return value === null ? "--" : value.slice(0, 10);
+		return value === null ? "—" : value.slice(0, 10);
 	}
 
 	/** The full props JSON, or null when the event carried none. */
@@ -118,23 +118,25 @@
 			Select an event to see which props it carries.
 		</p>
 	{:else}
-		<Card class="mt-2">
+		<Card class="mt-2 min-w-0">
 			<CardHeader>
 				<CardTitle>
 					<h3 class="font-mono text-base font-medium">Props for {data.selected}</h3>
 				</CardTitle>
 			</CardHeader>
-			<CardContent>
+			<CardContent class="min-w-0">
 				{#if data.props.length === 0}
 					<p class="text-sm text-muted-foreground">No props recorded for this event.</p>
 				{:else}
-					<div class="grid gap-4">
+					<div class="grid min-w-0 gap-4">
 						{#each data.props as shape (shape.prop)}
-							<section class="grid gap-2" aria-labelledby={`prop-${shape.prop}`}>
+							<section class="grid min-w-0 gap-2" aria-labelledby={`prop-${shape.prop}`}>
 								<h4 id={`prop-${shape.prop}`} class="font-mono text-sm font-medium">{shape.prop}</h4>
 								<BarList
 									label={`Top values for ${shape.prop}`}
 									mono
+									bordered={false}
+									unit="events"
 									rows={shape.values.map((item) => ({ name: valueLabel(item.value), views: item.n }))}
 								/>
 							</section>
@@ -179,7 +181,7 @@
 								<Table.Cell>{event.isBot ? "yes" : "no"}</Table.Cell>
 								<Table.Cell>
 									{#if full === null}
-										--
+										—
 									{:else}
 										<code class="font-mono text-xs" title={full}>{shortText(full, 120)}</code>
 									{/if}

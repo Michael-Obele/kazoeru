@@ -37,16 +37,22 @@ export function relativeTime(iso: string | null, now: number = Date.now()): stri
   const at = Date.parse(iso);
   const age = now - at;
   if (age < MINUTE_MS) return "just now";
-  if (age < HOUR_MS) return ago(Math.floor(age / MINUTE_MS), "minute");
-  if (age < DAY_MS) return ago(Math.floor(age / HOUR_MS), "hour");
+  if (age < HOUR_MS) return ago(Math.floor(age / MINUTE_MS), "minutes");
+  if (age < DAY_MS) return ago(Math.floor(age / HOUR_MS), "hours");
 
   const days = Math.floor(age / DAY_MS);
-  if (days <= MAX_RELATIVE_DAYS) return ago(days, "day");
+  if (days <= MAX_RELATIVE_DAYS) return ago(days, "days");
   return new Date(at).toISOString().slice(0, 10);
 }
 
 function ago(count: number, unit: string): string {
-  return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+  return `${countLabel(count, unit)} ago`;
+}
+
+/** A count with its unit, singular for one. `unit` is given in plural form, such as "events". */
+export function countLabel(count: number, unit: string): string {
+  const word = count === 1 && unit.endsWith("s") ? unit.slice(0, -1) : unit;
+  return `${count} ${word}`;
 }
 
 /** Renders a percentage change with an explicit plus sign for gains. */

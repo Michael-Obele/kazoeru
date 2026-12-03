@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { DailyPoint } from "@kazoeru/shared/contract";
-import { fillDays, formatChange, percentChange, relativeTime } from "./series";
+import { countLabel, fillDays, formatChange, percentChange, relativeTime } from "./series";
 
 const NOW = Date.UTC(2026, 11, 3, 15, 0, 0);
 
@@ -97,5 +97,17 @@ describe("relativeTime", () => {
 
   test("beyond thirty days the card shows the ISO date", () => {
     expect(relativeTime(ago(31 * DAY), NOW_MS)).toBe("2026-11-02");
+  });
+});
+
+describe("countLabel", () => {
+  test("pairs a count with its unit", () => {
+    expect(countLabel(17, "events")).toBe("17 events");
+    expect(countLabel(0, "views")).toBe("0 views");
+  });
+
+  test("uses the singular unit for exactly one", () => {
+    expect(countLabel(1, "events")).toBe("1 event");
+    expect(countLabel(1, "views")).toBe("1 view");
   });
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import BarList from "#lib/components/blocks/bar-list.svelte";
+	import EmptyState from "#lib/components/blocks/empty-state.svelte";
 	import { Card, CardContent, CardHeader, CardTitle } from "#lib/components/ui/card";
 	import * as Table from "#lib/components/ui/table";
 	import { groupTools, shortText } from "#lib/events";
@@ -58,14 +59,13 @@
 </p>
 
 {#if data.names.length === 0 && data.events.length === 0}
-	<div class="mt-8 rounded-xl border border-dashed p-6">
-		<h2 class="text-lg font-semibold">No events yet</h2>
+	<EmptyState class="mt-8 p-6 text-left" title="No events yet">
 		<p class="mt-2 text-sm text-muted-foreground">
 			Send an event from your site and it appears here. This call records one named
 			<code class="font-mono">tool:search</code> event for <code class="font-mono">{data.site.key}</code>:
 		</p>
 		<pre class="mt-3 overflow-x-auto rounded-md bg-muted p-3 text-xs"><code>{curl}</code></pre>
-	</div>
+	</EmptyState>
 {:else}
 	<h2 class="mt-8 text-lg font-semibold">Event names</h2>
 	{#if data.names.length === 0}

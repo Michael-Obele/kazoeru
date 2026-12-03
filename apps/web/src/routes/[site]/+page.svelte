@@ -3,7 +3,9 @@
 	import { AreaChart } from "layerchart";
 	import BarList from "#lib/components/blocks/bar-list.svelte";
 	import DataTableFallback from "#lib/components/blocks/data-table-fallback.svelte";
+	import EmptyState from "#lib/components/blocks/empty-state.svelte";
 	import OperatorView from "#lib/components/blocks/operator-view.svelte";
+	import PageError from "#lib/components/blocks/page-error.svelte";
 	import RangeSwitch from "#lib/components/blocks/range-switch.svelte";
 	import StatCard from "#lib/components/blocks/stat-card.svelte";
 	import VerdictBadge from "#lib/components/blocks/verdict-badge.svelte";
@@ -13,6 +15,7 @@
 	import { formatChange, percentChange, relativeTime } from "#lib/series";
 	import { trendSummary } from "#lib/summary";
 	import { verdictOf } from "#lib/verdict";
+	import ChartNoAxesColumnIcon from "@lucide/svelte/icons/chart-no-axes-column";
 	import MinusIcon from "@lucide/svelte/icons/minus";
 	import TrendingDownIcon from "@lucide/svelte/icons/trending-down";
 	import TrendingUpIcon from "@lucide/svelte/icons/trending-up";
@@ -126,52 +129,67 @@
 	<p class="mt-2 text-sm text-foreground">{summary}</p>
 
 	{#if chartData.length === 0}
-		<p class="mt-4 rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-			No pageviews in the last {data.days} days.
-		</p>
+		<EmptyState
+			class="mt-4 rounded-lg p-6 text-left"
+			icon={ChartNoAxesColumnIcon}
+			title={`No pageviews in the last ${data.days} days.`}
+		/>
 	{:else}
-		<div class="mt-2 rounded-xl border bg-card p-4">
-			<div role="img" aria-label={summary} class="h-64 w-full">
-				<AreaChart
-					data={chartData}
-					x="day"
-					y="views"
-					series={[
-						{
-							key: "visitors",
-							label: "Visitors",
-							value: "visitors",
-							color: "var(--primary)",
-							props: {
-								fill: "var(--primary)",
-								fillOpacity: 0.12,
-								line: { class: "fill-none stroke-primary stroke-2" },
-							},
-						},
-						{
-							key: "views",
-							label: "Views",
-							value: "views",
-							color: "var(--muted-foreground)",
-							props: {
-								fill: "none",
-								fillOpacity: 0,
-								line: {
-									class: "fill-none stroke-muted-foreground stroke-2 [stroke-dasharray:6_4]",
+		<svelte:boundary
+			onerror={(error) => console.error("property chart failed to render", error)}
+		>
+			<div class="mt-2 rounded-xl border bg-card p-4">
+				<div role="img" aria-label={summary} class="h-64 w-full">
+					<AreaChart
+						data={chartData}
+						x="day"
+						y="views"
+						series={[
+							{
+								key: "visitors",
+								label: "Visitors",
+								value: "visitors",
+								color: "var(--primary)",
+								props: {
+									fill: "var(--primary)",
+									fillOpacity: 0.12,
+									line: { class: "fill-none stroke-primary stroke-2" },
 								},
 							},
-						},
-					]}
-					seriesLayout="overlap"
-					legend
-				/>
+							{
+								key: "views",
+								label: "Views",
+								value: "views",
+								color: "var(--muted-foreground)",
+								props: {
+									fill: "none",
+									fillOpacity: 0,
+									line: {
+										class: "fill-none stroke-muted-foreground stroke-2 [stroke-dasharray:6_4]",
+									},
+								},
+							},
+						]}
+						seriesLayout="overlap"
+						legend
+					/>
+				</div>
 			</div>
-		</div>
-		<DataTableFallback
-			caption="Daily views and visitors"
-			columns={["Day", "Views", "Visitors"]}
-			rows={tableRows}
-		/>
+			<DataTableFallback
+				caption="Daily views and visitors"
+				columns={["Day", "Views", "Visitors"]}
+				rows={tableRows}
+			/>
+
+			{#snippet failed(_error, reset)}
+				<PageError
+					class="mt-2 p-6"
+					title="The chart could not be drawn"
+					message="Try again. If it keeps failing, check the server log."
+					onretry={reset}
+				/>
+			{/snippet}
+		</svelte:boundary>
 	{/if}
 {/if}
 
@@ -192,5 +210,18 @@
 {/if}
 
 {#if data.admin && data.stats}
-	<OperatorView siteKey={data.site.key} days={data.days} stats={data.stats} />
+	<svelte:boundary
+		onerror={(error) => console.error("operator view failed to render", error)}
+	>
+		<OperatorView siteKey={data.site.key} days={data.days} stats={data.stats} />
+
+		{#snippet failed(_error, reset)}
+			<PageError
+				class="mt-8 p-6"
+				title="The operator view could not be drawn"
+				message="Try again. If it keeps failing, check the server log."
+				onretry={reset}
+			/>
+		{/snippet}
+	</svelte:boundary>
 {/if}

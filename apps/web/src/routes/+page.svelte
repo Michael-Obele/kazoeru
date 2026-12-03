@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import AddSiteForm from "#lib/components/blocks/add-site-form.svelte";
+	import EmptyState from "#lib/components/blocks/empty-state.svelte";
 	import NeedsAttention from "#lib/components/blocks/needs-attention.svelte";
+	import PageError from "#lib/components/blocks/page-error.svelte";
 	import PortfolioControls from "#lib/components/blocks/portfolio-controls.svelte";
 	import PortfolioTable from "#lib/components/blocks/portfolio-table.svelte";
 	import { Badge } from "#lib/components/ui/badge";
-	import { Button } from "#lib/components/ui/button";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
@@ -31,8 +32,7 @@
 </div>
 
 {#if data.total === 0}
-	<div class="mt-8 rounded-xl border border-dashed p-10 text-center">
-		<p class="text-sm font-medium">No properties yet.</p>
+	<EmptyState class="mt-8" title="No properties yet.">
 		<p class="mt-1 text-sm text-muted-foreground">
 			{#if data.admin}
 				Add one below, then send pageviews to <code>/collect</code> with
@@ -41,7 +41,7 @@
 				Nothing has been published yet. Check back later.
 			{/if}
 		</p>
-	</div>
+	</EmptyState>
 {:else}
 	{#if data.admin}
 		<div class="mt-6">
@@ -64,14 +64,12 @@
 		/>
 
 		{#snippet failed(_error, reset)}
-			<div class="mt-4 rounded-xl border border-dashed p-6 text-center">
-				<p class="text-sm font-medium">This table could not be drawn.</p>
-				<div class="mt-3">
-					<Button variant="outline" class="min-h-11 min-w-11 px-3" onclick={reset}
-						>Try again</Button
-					>
-				</div>
-			</div>
+			<PageError
+				class="mt-4 p-6"
+				title="This table could not be drawn"
+				message="Reload the page. If it keeps failing, check the server log."
+				onretry={reset}
+			/>
 		{/snippet}
 	</svelte:boundary>
 {/if}

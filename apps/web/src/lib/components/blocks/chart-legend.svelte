@@ -1,7 +1,8 @@
 <script lang="ts">
+	/** `strokeClass` is a Tailwind stroke utility such as `stroke-primary`, so the colour follows the theme tokens. */
 	let {
 		items,
-	}: { items: { label: string; dashed: boolean; colorVar: string }[] } = $props();
+	}: { items: { label: string; dashed: boolean; strokeClass: string }[] } = $props();
 </script>
 
 <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -13,9 +14,8 @@
 					y1="4"
 					x2="24"
 					y2="4"
-					stroke={item.colorVar}
+					class={item.dashed ? `${item.strokeClass} [stroke-dasharray:6_4]` : item.strokeClass}
 					stroke-width="2"
-					stroke-dasharray={item.dashed ? "6 4" : undefined}
 				/>
 			</svg>
 			<span class="text-foreground">{item.label}</span>

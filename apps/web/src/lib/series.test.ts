@@ -7,6 +7,7 @@ import {
   formatChange,
   percentChange,
   relativeTime,
+  stamp,
 } from "./series";
 
 const NOW = Date.UTC(2026, 11, 3, 15, 0, 0);
@@ -146,5 +147,17 @@ describe("dateOnly", () => {
   test("says never for a missing timestamp", () => {
     expect(dateOnly(null)).toBe("never");
     expect(dateOnly("")).toBe("never");
+  });
+});
+
+describe("stamp", () => {
+  const ISO = "2026-12-03T10:05:09.123Z";
+
+  test("shows the UTC date and minute, with the T swapped for a space", () => {
+    expect(stamp(ISO)).toBe("2026-12-03 10:05");
+  });
+
+  test("adds the seconds when asked", () => {
+    expect(stamp(ISO, true)).toBe("2026-12-03 10:05:09");
   });
 });

@@ -5,13 +5,11 @@
 	let {
 		icon: Icon,
 		title,
-		body,
 		class: className,
 		children,
 	}: {
 		icon?: Component;
 		title: string;
-		body?: string;
 		class?: string;
 		children?: Snippet;
 	} = $props();
@@ -23,9 +21,6 @@
 		<Icon class="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
 	{/if}
 	<p class={cn("font-medium", Icon && "mt-3")}>{title}</p>
-	{#if body}
-		<p class="mt-1 text-sm text-muted-foreground">{body}</p>
-	{/if}
 	{#if children}
 		{@render children()}
 	{/if}

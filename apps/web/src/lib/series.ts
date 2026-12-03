@@ -51,6 +51,11 @@ export function relativeTime(iso: string | null, now: number = Date.now()): stri
   return new Date(at).toISOString().slice(0, 10);
 }
 
+/** A UTC date and minute ("2026-12-03 10:05") from an ISO timestamp; `seconds` adds ":SS". */
+export function stamp(iso: string, seconds = false): string {
+  return iso.slice(0, seconds ? 19 : 16).replace("T", " ");
+}
+
 /** The UTC date (YYYY-MM-DD) of an ISO timestamp, or "never" when there is none. */
 export function dateOnly(iso: string | null): string {
   return iso ? iso.slice(0, 10) : "never";

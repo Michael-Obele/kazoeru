@@ -31,9 +31,9 @@
 		title={watched ? "Unwatch" : "Watch"}
 	>
 		{#if watched}
-			<StarIcon class="fill-current" />
+			<StarIcon class="fill-current" aria-hidden="true" />
 		{:else}
-			<StarOffIcon />
+			<StarOffIcon aria-hidden="true" />
 		{/if}
 	</Button>
 </form>

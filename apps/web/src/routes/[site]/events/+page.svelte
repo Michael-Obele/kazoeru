@@ -2,9 +2,11 @@
 	import { resolve } from "$app/paths";
 	import BarList from "#lib/components/blocks/bar-list.svelte";
 	import EmptyState from "#lib/components/blocks/empty-state.svelte";
+	import RecentEventsTable from "#lib/components/blocks/recent-events-table.svelte";
 	import { Card, CardContent, CardHeader, CardTitle } from "#lib/components/ui/card";
 	import * as Table from "#lib/components/ui/table";
-	import { groupTools, propBarRows, shortText } from "#lib/events";
+	import { groupTools, propBarRows } from "#lib/events";
+	import { stamp } from "#lib/series";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
@@ -17,18 +19,8 @@
 		`curl -X POST https://<your-worker>.workers.dev/collect -H 'content-type: application/json' -d '{"k":"${data.site.key}","t":"event","n":"tool:search"}'`,
 	);
 
-	function stamp(value: string): string {
-		return value.slice(0, 19).replace("T", " ");
-	}
-
 	function day(value: string | null): string {
 		return value === null ? "—" : value.slice(0, 10);
-	}
-
-	/** The full props JSON, or null when the event carried none. */
-	function propsJson(value: unknown): string | null {
-		if (value === null || value === undefined) return null;
-		return JSON.stringify(value);
 	}
 
 </script>
@@ -37,7 +29,7 @@
 	<title>Events · {data.site.name} · Kazoeru</title>
 </svelte:head>
 
-<nav class="text-sm text-muted-foreground">
+<nav class="text-sm text-muted-foreground" aria-label="Breadcrumb">
 	<a class="underline-offset-4 hover:underline" href={resolve("/")}>Properties</a>
 	<span class="mx-1">/</span>
 	<a class="underline-offset-4 hover:underline" href={resolve("/[site]", { site: data.site.key })}>
@@ -149,47 +141,7 @@
 	{#if data.events.length === 0}
 		<p class="mt-2 text-sm text-muted-foreground">Nothing recorded yet.</p>
 	{:else}
-		<div class="mt-2 overflow-hidden rounded-xl border">
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<!-- A scroll region must take focus so keyboard users can reach its overflow (WCAG 2.1.1). -->
-			<div role="region" aria-label="Recent events" tabindex="0" class="overflow-x-auto">
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head>When</Table.Head>
-							<Table.Head>Kind</Table.Head>
-							<Table.Head>Name</Table.Head>
-							<Table.Head>Referrer</Table.Head>
-							<Table.Head>Country</Table.Head>
-							<Table.Head>Device</Table.Head>
-							<Table.Head>Bot</Table.Head>
-							<Table.Head>Props</Table.Head>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each data.events as event (event.id)}
-							{@const full = propsJson(event.props)}
-							<Table.Row class="h-11">
-								<Table.Cell class="tabular-nums text-muted-foreground">{stamp(event.ts)}</Table.Cell>
-								<Table.Cell>{event.kind}</Table.Cell>
-								<Table.Cell class="font-mono">{event.name}</Table.Cell>
-								<Table.Cell class="max-w-40 truncate">{event.referrer ?? "—"}</Table.Cell>
-								<Table.Cell>{event.country ?? "—"}</Table.Cell>
-								<Table.Cell>{event.device ?? "—"}</Table.Cell>
-								<Table.Cell>{event.isBot ? "yes" : "no"}</Table.Cell>
-								<Table.Cell>
-									{#if full === null}
-										—
-									{:else}
-										<code class="font-mono text-xs" title={full}>{shortText(full, 120)}</code>
-									{/if}
-								</Table.Cell>
-							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
-			</div>
-		</div>
+		<RecentEventsTable events={data.events} showProps />
 	{/if}
 {/if}
 
@@ -197,7 +149,7 @@
 	<Table.Row class="h-11">
 		<Table.Cell>
 			<a
-				class="inline-flex min-h-11 items-center font-mono underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring aria-[current=true]:underline"
+				class="inline-flex min-h-11 items-center font-mono underline-offset-4 hover:underline focus-visible:rounded-sm aria-[current=true]:underline"
 				href={`${eventsHref}?name=${encodeURIComponent(row.name)}`}
 				aria-current={data.selected === row.name ? "true" : undefined}
 			>

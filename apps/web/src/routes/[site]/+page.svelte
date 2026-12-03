@@ -66,8 +66,8 @@
 
 	// Drawn by hand under the chart: the library legend is a 16 px toggle, too small to hit.
 	const CHART_LEGEND = [
-		{ label: "Visitors", dashed: false, colorVar: "var(--primary)" },
-		{ label: "Views", dashed: true, colorVar: "var(--muted-foreground)" },
+		{ label: "Visitors", dashed: false, strokeClass: "stroke-primary" },
+		{ label: "Views", dashed: true, strokeClass: "stroke-muted-foreground" },
 	];
 </script>
 
@@ -75,7 +75,7 @@
 	<title>{data.site.name} · Kazoeru</title>
 </svelte:head>
 
-<nav class="text-sm text-muted-foreground">
+<nav class="text-sm text-muted-foreground" aria-label="Breadcrumb">
 	<a class="underline-offset-4 hover:underline" href={resolve("/")}>Properties</a>
 	<span class="mx-1">/</span>
 	<span class="text-foreground">{data.site.name}</span>

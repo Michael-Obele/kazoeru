@@ -20,6 +20,8 @@
 	const publicField = addSite.fields.public.as("checkbox");
 	const kind = $derived(kindField.value || "site");
 	const isPublic = $derived(publicField.checked === true);
+	const keyIssues = $derived(addSite.fields.key.issues() ?? []);
+	const nameIssues = $derived(addSite.fields.name.issues() ?? []);
 
 	/** bits-ui hands back a plain string; every option comes from `SITE_KINDS`, so narrow it back. */
 	function setKind(value: string) {
@@ -46,13 +48,18 @@
 				class="h-11"
 				placeholder="souk"
 				{...addSite.fields.key.as("text")}
+				aria-describedby={keyIssues.length > 0 ? "key-help key-error" : "key-help"}
 			/>
-			<p class="text-xs text-muted-foreground">
+			<p id="key-help" class="text-xs text-muted-foreground">
 				Lowercase letters, digits and dashes.
 			</p>
-			{#each addSite.fields.key.issues() ?? [] as issue, index (index)}
-				<p class="text-xs text-destructive">{issue.message}</p>
-			{/each}
+			{#if keyIssues.length > 0}
+				<div id="key-error" class="flex flex-col gap-2">
+					{#each keyIssues as issue, index (index)}
+						<p class="text-xs text-destructive">{issue.message}</p>
+					{/each}
+				</div>
+			{/if}
 		</div>
 		<div class="flex flex-col gap-2">
 			<Label for="name">Name</Label>
@@ -61,10 +68,15 @@
 				class="h-11"
 				placeholder="Souk"
 				{...addSite.fields.name.as("text")}
+				aria-describedby={nameIssues.length > 0 ? "name-error" : undefined}
 			/>
-			{#each addSite.fields.name.issues() ?? [] as issue, index (index)}
-				<p class="text-xs text-destructive">{issue.message}</p>
-			{/each}
+			{#if nameIssues.length > 0}
+				<div id="name-error" class="flex flex-col gap-2">
+					{#each nameIssues as issue, index (index)}
+						<p class="text-xs text-destructive">{issue.message}</p>
+					{/each}
+				</div>
+			{/if}
 		</div>
 		<div class="flex flex-wrap items-end gap-x-6 gap-y-3">
 			<div class="flex flex-col gap-2">

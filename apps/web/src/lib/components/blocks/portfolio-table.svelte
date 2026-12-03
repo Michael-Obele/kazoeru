@@ -9,7 +9,7 @@
 	import * as Table from "#lib/components/ui/table";
 	import { type SortKey, portfolioHref } from "#lib/portfolio";
 	import { sparklineLabel } from "#lib/sparkline";
-	import { formatChange, percentChange } from "#lib/series";
+	import { dateOnly, formatChange, percentChange } from "#lib/series";
 	import { verdictOf } from "#lib/verdict";
 	import type { SiteRow } from "@kazoeru/shared/contract";
 
@@ -31,10 +31,6 @@
 
 	// Watch and Visibility are optional, so the column count follows the viewer.
 	const columnCount = $derived(6 + (signedIn ? 1 : 0) + (admin ? 3 : 0));
-
-	function lastSeen(value: string | null): string {
-		return value ? value.slice(0, 10) : "never";
-	}
 
 	// True while a sort or filter link is loading the next page of rows.
 	const loading = $derived(navigating.to !== null);
@@ -90,7 +86,10 @@
 		<Table.Body>
 			{#if sites.length === 0}
 				<Table.Row>
-					<Table.Cell colspan={columnCount} class="py-6 text-center text-muted-foreground">
+					<Table.Cell
+						colspan={columnCount}
+						class="py-6 text-center text-muted-foreground"
+					>
 						No properties match this filter.
 						<a
 							class="inline-flex min-h-11 items-center px-3 font-medium underline underline-offset-4"
@@ -147,7 +146,9 @@
 						>{site.visitors30}</Table.Cell
 					>
 					{#if admin}
-						<Table.Cell class="hidden px-2 text-right tabular-nums xl:table-cell">
+						<Table.Cell
+							class="hidden px-2 text-right tabular-nums xl:table-cell"
+						>
 							{@const delta = formatChange(
 								percentChange(site.visitors30, site.previous30),
 							)}
@@ -173,7 +174,7 @@
 					<Table.Cell
 						class="hidden px-2 text-right tabular-nums text-muted-foreground lg:table-cell"
 					>
-						{lastSeen(site.lastSeen)}
+						{dateOnly(site.lastSeen)}
 					</Table.Cell>
 				</Table.Row>
 			{/each}

@@ -6,12 +6,13 @@
 	import { Input } from "#lib/components/ui/input";
 	import { Label } from "#lib/components/ui/label";
 	import * as Select from "#lib/components/ui/select";
+	import { SITE_KINDS } from "#lib/portfolio";
 	import { addSite } from "#lib/remote";
+	import type { SiteKind } from "@kazoeru/shared/contract";
 
 	let { open }: { open: boolean } = $props();
 
-	const KINDS = ["site", "app", "mcp", "cli", "other"] as const;
-	const KIND_ITEMS = KINDS.map((kind) => ({ value: kind, label: kind }));
+	const KIND_ITEMS = SITE_KINDS.map((kind) => ({ value: kind, label: kind }));
 
 	// The form's own state is the source of truth, so a successful submit resets
 	// the Select and Checkbox along with the native inputs.
@@ -20,9 +21,9 @@
 	const kind = $derived(kindField.value || "site");
 	const isPublic = $derived(publicField.checked === true);
 
-	/** bits-ui hands back a plain string; every option comes from `KINDS`, so narrow it back. */
+	/** bits-ui hands back a plain string; every option comes from `SITE_KINDS`, so narrow it back. */
 	function setKind(value: string) {
-		addSite.fields.kind.set(value as (typeof KINDS)[number]);
+		addSite.fields.kind.set(value as SiteKind);
 	}
 
 	$effect(() => {
@@ -40,7 +41,12 @@
 	<form {...addSite} class="mt-4 flex flex-col gap-4">
 		<div class="flex flex-col gap-2">
 			<Label for="key">Key</Label>
-			<Input id="key" placeholder="souk" {...addSite.fields.key.as("text")} />
+			<Input
+				id="key"
+				class="h-11"
+				placeholder="souk"
+				{...addSite.fields.key.as("text")}
+			/>
 			<p class="text-xs text-muted-foreground">
 				Lowercase letters, digits and dashes.
 			</p>
@@ -50,7 +56,12 @@
 		</div>
 		<div class="flex flex-col gap-2">
 			<Label for="name">Name</Label>
-			<Input id="name" placeholder="Souk" {...addSite.fields.name.as("text")} />
+			<Input
+				id="name"
+				class="h-11"
+				placeholder="Souk"
+				{...addSite.fields.name.as("text")}
+			/>
 			{#each addSite.fields.name.issues() ?? [] as issue, index (index)}
 				<p class="text-xs text-destructive">{issue.message}</p>
 			{/each}
@@ -67,7 +78,7 @@
 				>
 					<Select.Trigger
 						id="kind"
-						class="w-48"
+						class="h-11 w-48 data-[size=default]:h-11"
 						aria-invalid={kindField["aria-invalid"]}
 					>
 						<Select.Value placeholder="Select a kind" />
@@ -82,7 +93,7 @@
 				</Select.Root>
 			</div>
 
-			<div class="flex h-9 items-center gap-2">
+			<div class="flex min-h-11 items-center gap-2">
 				<Checkbox
 					id="public"
 					name={publicField.name}
@@ -90,14 +101,14 @@
 					checked={isPublic}
 					onCheckedChange={(checked) => addSite.fields.public.set(checked)}
 				/>
-				<Label for="public" class="font-normal">
+				<Label for="public" class="flex min-h-11 flex-1 items-center font-normal">
 					Public (visible to everyone)
 				</Label>
 			</div>
 		</div>
 
 		<div>
-			<Button type="submit">Add property</Button>
+			<Button type="submit" class="h-11">Add property</Button>
 		</div>
 	</form>
 </details>

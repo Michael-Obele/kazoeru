@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { DailyPoint } from "@kazoeru/shared/contract";
-import { countLabel, fillDays, formatChange, percentChange, relativeTime } from "./series";
+import {
+  countLabel,
+  dateOnly,
+  fillDays,
+  formatChange,
+  percentChange,
+  relativeTime,
+} from "./series";
 
 const NOW = Date.UTC(2026, 11, 3, 15, 0, 0);
 
@@ -128,5 +135,16 @@ describe("countLabel", () => {
   test("takes an explicit plural when adding s is wrong", () => {
     expect(countLabel(1, "child", "children")).toBe("1 child");
     expect(countLabel(3, "child", "children")).toBe("3 children");
+  });
+});
+
+describe("dateOnly", () => {
+  test("keeps the UTC date of an ISO timestamp", () => {
+    expect(dateOnly("2026-12-03T10:00:00.000Z")).toBe("2026-12-03");
+  });
+
+  test("says never for a missing timestamp", () => {
+    expect(dateOnly(null)).toBe("never");
+    expect(dateOnly("")).toBe("never");
   });
 });

@@ -45,6 +45,7 @@
 					<Label for="email">Email</Label>
 					<Input
 						id="email"
+						class="h-11"
 						autocomplete="email"
 						{...signIn.fields.email.as("email")}
 					/>
@@ -56,6 +57,7 @@
 					<Label for="password">Password</Label>
 					<Input
 						id="password"
+						class="h-11"
 						autocomplete="current-password"
 						{...signIn.fields._password.as("password")}
 					/>
@@ -70,7 +72,7 @@
 					</p>
 				{/if}
 
-				<Button type="submit" class="w-full">Sign in</Button>
+				<Button type="submit" class="h-11 w-full">Sign in</Button>
 			</form>
 
 			<p class="mt-4 text-center text-sm text-muted-foreground">

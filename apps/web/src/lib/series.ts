@@ -51,6 +51,11 @@ export function relativeTime(iso: string | null, now: number = Date.now()): stri
   return new Date(at).toISOString().slice(0, 10);
 }
 
+/** The UTC date (YYYY-MM-DD) of an ISO timestamp, or "never" when there is none. */
+export function dateOnly(iso: string | null): string {
+  return iso ? iso.slice(0, 10) : "never";
+}
+
 function ago(count: number, singular: string): string {
   return `${countLabel(count, singular)} ago`;
 }

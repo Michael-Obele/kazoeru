@@ -2,6 +2,7 @@
 	import { resolve } from "$app/paths";
 	import { AreaChart } from "layerchart";
 	import BarList from "#lib/components/blocks/bar-list.svelte";
+	import ChartLegend from "#lib/components/blocks/chart-legend.svelte";
 	import DataTableFallback from "#lib/components/blocks/data-table-fallback.svelte";
 	import EmptyState from "#lib/components/blocks/empty-state.svelte";
 	import OperatorView from "#lib/components/blocks/operator-view.svelte";
@@ -62,6 +63,12 @@
 	);
 
 	const lastSeenLabel = $derived(relativeTime(data.site.lastSeen));
+
+	// Drawn by hand under the chart: the library legend is a 16 px toggle, too small to hit.
+	const CHART_LEGEND = [
+		{ label: "Visitors", dashed: false, colorVar: "var(--primary)" },
+		{ label: "Views", dashed: true, colorVar: "var(--muted-foreground)" },
+	];
 </script>
 
 <svelte:head>
@@ -171,9 +178,10 @@
 							},
 						]}
 						seriesLayout="overlap"
-						legend
+						legend={false}
 					/>
 				</div>
+				<ChartLegend items={CHART_LEGEND} />
 			</div>
 			<DataTableFallback
 				caption="Daily views and visitors"

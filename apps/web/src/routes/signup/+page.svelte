@@ -46,6 +46,7 @@
 					<Label for="name">Name</Label>
 					<Input
 						id="name"
+						class="h-11"
 						autocomplete="name"
 						{...signUp.fields.name.as("text")}
 					/>
@@ -57,6 +58,7 @@
 					<Label for="email">Email</Label>
 					<Input
 						id="email"
+						class="h-11"
 						autocomplete="email"
 						{...signUp.fields.email.as("email")}
 					/>
@@ -68,6 +70,7 @@
 					<Label for="password">Password</Label>
 					<Input
 						id="password"
+						class="h-11"
 						autocomplete="new-password"
 						{...signUp.fields._password.as("password")}
 					/>
@@ -82,7 +85,7 @@
 					</p>
 				{/if}
 
-				<Button type="submit" class="w-full">Create account</Button>
+				<Button type="submit" class="h-11 w-full">Create account</Button>
 			</form>
 
 			<p class="mt-4 text-center text-sm text-muted-foreground">

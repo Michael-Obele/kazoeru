@@ -19,7 +19,7 @@
 			{#each rows as row (row.key)}
 				<li>
 					<a
-						class="inline-flex items-center py-1 font-medium underline underline-offset-4 pointer-coarse:min-h-11"
+						class="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
 						href={resolve("/[site]", { site: row.key })}
 					>
 						{row.name}

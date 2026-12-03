@@ -134,6 +134,38 @@ export async function dailySeries(siteKey: string, days: number): Promise<DailyP
   return fillDays(rows, days);
 }
 
+/**
+ * Human visitors per site per UTC day, for the portfolio sparklines. One grouped query covers every
+ * site. Sites with no human events are absent, so callers read them with `?? []`.
+ */
+export async function portfolioSparklines(days = 14): Promise<Record<string, number[]>> {
+  const day = sql<string>`to_char(date_trunc('day', ${events.ts} at time zone 'UTC'), 'YYYY-MM-DD')`;
+
+  const rows = await db
+    .select({
+      site: events.site,
+      day,
+      views: sql<number>`(count(*))::int`,
+      visitors: sql<number>`(count(distinct ${events.visitor}))::int`,
+    })
+    .from(events)
+    .where(and(eq(events.isBot, false), gte(events.ts, since(days))))
+    .groupBy(events.site, day);
+
+  const bySite = new Map<string, DailyPoint[]>();
+  for (const row of rows) {
+    const points = bySite.get(row.site) ?? [];
+    points.push({ day: row.day, views: row.views, visitors: row.visitors });
+    bySite.set(row.site, points);
+  }
+
+  const sparks: Record<string, number[]> = {};
+  for (const [site, points] of bySite) {
+    sparks[site] = fillDays(points, days).map((point) => point.visitors);
+  }
+  return sparks;
+}
+
 export async function topNames(
   siteKey: string,
   days: number,

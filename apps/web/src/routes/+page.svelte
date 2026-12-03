@@ -67,7 +67,7 @@
 			<PageError
 				class="mt-4 p-6"
 				title="This table could not be drawn"
-				message="Reload the page. If it keeps failing, check the server log."
+				message="Try again in a moment."
 				onretry={reset}
 			/>
 		{/snippet}

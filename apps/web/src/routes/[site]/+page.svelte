@@ -183,21 +183,21 @@
 				</div>
 				<ChartLegend items={CHART_LEGEND} />
 			</div>
-			<DataTableFallback
-				caption="Daily views and visitors"
-				columns={["Day", "Views", "Visitors"]}
-				rows={tableRows}
-			/>
 
 			{#snippet failed(_error, reset)}
 				<PageError
 					class="mt-2 p-6"
 					title="The chart could not be drawn"
-					message="Try again. If it keeps failing, check the server log."
+					message="Try again in a moment."
 					onretry={reset}
 				/>
 			{/snippet}
 		</svelte:boundary>
+		<DataTableFallback
+			caption="Daily views and visitors"
+			columns={["Day", "Views", "Visitors"]}
+			rows={tableRows}
+		/>
 	{/if}
 {/if}
 
@@ -227,7 +227,7 @@
 			<PageError
 				class="mt-8 p-6"
 				title="The operator view could not be drawn"
-				message="Try again. If it keeps failing, check the server log."
+				message="Try again in a moment."
 				onretry={reset}
 			/>
 		{/snippet}

@@ -43,6 +43,7 @@ Every package reads the one `.env` at the root.
 | `bun run db:migrate`         | Apply migrations to Neon                     |
 | `bun run deploy:api`         | `wrangler deploy` the Worker                 |
 | `bun scripts/smoke.ts [url]` | Five-call check of a running Worker          |
+| `bun scripts/contrast.ts`    | WCAG AAA contrast check of the colour tokens |
 
 `bun run a && b` does not chain in Bun, so each task is its own script. Run them one at a time.
 

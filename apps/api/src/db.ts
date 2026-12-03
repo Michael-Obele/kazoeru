@@ -13,45 +13,111 @@ export interface Env {
 
 export const db = (env: Env) => drizzle(neon(env.DATABASE_URL), { schema });
 
-/** A collect body is a few hundred bytes, so 16 KB is already generous. Counted in characters. */
+/** A collect body is a few hundred bytes, so 16 KB is already generous. Counted in UTF-8 bytes. */
 export const MAX_BODY_BYTES = 16 * 1024;
 
-/** Reads a collect body as text, then parses it. The length check runs before JSON.parse. */
+/** A failed site load waits this long before the next attempt, so an outage cannot hammer Neon. */
+export const RETRY_BACKOFF_MS = 5_000;
+
+/** A site load that takes longer than this counts as a failure. */
+export const LOAD_TIMEOUT_MS = 2_000;
+
+/**
+ * Reads a request body as text, failing once it passes `maxBytes`. The count runs on the bytes
+ * as they arrive, so a chunked body with no content-length never buffers past the cap.
+ */
+export async function readBoundedBody(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; text: string } | { ok: false; status: 400 | 413 }> {
+  if (!request.body) return { ok: false, status: 400 };
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, status: 413 };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, status: 400 };
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, text: new TextDecoder().decode(bytes) };
+}
+
+/** Parses a collect body. Invalid JSON is 400. The size cap is enforced by `readBoundedBody`. */
 export function readCollectBody(
   text: string,
-): { ok: true; value: unknown } | { status: 400 | 413 } {
-  if (text.length > MAX_BODY_BYTES) return { status: 413 };
+): { ok: true; value: unknown } | { ok: false; status: 400 } {
   try {
     return { ok: true, value: JSON.parse(text) };
   } catch {
-    return { status: 400 };
+    return { ok: false, status: 400 };
   }
 }
 
 /**
  * The set of site keys that may take events, cached for `ttlMs`. A failed reload serves the
- * stale set when one exists and leaves the cache time alone, so the next call retries.
+ * stale set when one exists, and waits `RETRY_BACKOFF_MS` before it tries the load again. A load
+ * that runs past `timeoutMs` counts as a failure.
  */
 export function createKnownSites(
   load: () => Promise<string[]>,
   ttlMs = 60_000,
   now: () => number = Date.now,
+  timeoutMs = LOAD_TIMEOUT_MS,
 ) {
   let keys: Set<string> | null = null;
   let loadedAt = 0;
+  let retryAt = 0;
   let inflight: Promise<Set<string>> | null = null;
+
+  /** `load` runs under a timer. A synchronous throw from `load` becomes a rejection. */
+  function loadWithTimeout(): Promise<string[]> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("site load timed out")), timeoutMs);
+    });
+    return Promise.race([Promise.resolve().then(load), timeout]).finally(() => clearTimeout(timer));
+  }
 
   async function get(): Promise<Set<string>> {
     if (keys && now() - loadedAt < ttlMs) return keys;
-    inflight ??= load()
-      .then((list) => {
-        keys = new Set(list);
-        loadedAt = now();
-        return keys;
-      })
-      .finally(() => {
-        inflight = null;
-      });
+    if (!inflight) {
+      if (now() < retryAt) {
+        if (keys) return keys;
+        throw new Error("site load is backing off");
+      }
+      inflight = loadWithTimeout()
+        .then(
+          (list) => {
+            keys = new Set(list);
+            loadedAt = now();
+            retryAt = 0;
+            return keys;
+          },
+          (error: unknown) => {
+            retryAt = now() + RETRY_BACKOFF_MS;
+            throw error;
+          },
+        )
+        .finally(() => {
+          inflight = null;
+        });
+    }
     try {
       return await inflight;
     } catch (error) {

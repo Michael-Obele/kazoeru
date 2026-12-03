@@ -7,7 +7,7 @@ export {};
 
 const base = (process.argv[2] ?? "http://127.0.0.1:8787").replace(/\/+$/, "");
 const TIMEOUT_MS = 5000;
-/** Larger than MAX_BODY_BYTES in apps/api/src/index.ts (16 KB), so the Worker must answer 413. */
+/** Larger than MAX_BODY_BYTES in apps/api/src/db.ts (16 KB), so the Worker must answer 413. */
 const OVERSIZE_BYTES = 20 * 1024;
 let failed = false;
 

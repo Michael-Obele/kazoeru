@@ -8,6 +8,7 @@ import {
   isBot,
   isIgnored,
   MAX_BODY_BYTES,
+  readBoundedBody,
   readCollectBody,
   shortHash,
   type Env,
@@ -22,6 +23,12 @@ const CORS = {
   "access-control-allow-headers": "content-type",
   "access-control-allow-methods": "POST,GET,OPTIONS",
 };
+
+/** What `collect` needs from the outside world. Tests pass fakes; the Worker uses `defaultDeps`. */
+export interface CollectDeps {
+  known: { has(key: string): Promise<boolean> };
+  insert(row: typeof events.$inferInsert): Promise<void>;
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -43,46 +50,68 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
-async function collect(request: Request, env: Env): Promise<Response> {
-  if (request.method !== "POST") return new Response(null, { status: 405, headers: CORS });
-
-  // Rejected on the declared length, before a single byte of the body is read.
-  const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > MAX_BODY_BYTES) return new Response(null, { status: 413, headers: CORS });
-
-  // The declared length is only a cheap first gate. The real cap is measured on the text.
-  const read = readCollectBody(await request.text());
-  if (!("ok" in read)) return new Response(null, { status: read.status, headers: CORS });
-
-  const parsed = v.safeParse(CollectPayload, read.value);
-  if (!parsed.success) return new Response(null, { status: 400, headers: CORS });
-  const body = parsed.output;
-  if (propsTooLarge(body.p)) return new Response(null, { status: 413, headers: CORS });
-
-  const ip = request.headers.get("cf-connecting-ip") ?? "";
-  // Dropped before any hashing or insert, so private visits leave no trace.
-  if (isIgnored(ip, env.IGNORE_CIDRS)) return new Response(null, { status: 204, headers: CORS });
-
-  // Unknown keys are dropped with no insert. A DB outage on a cold cache cannot be answered.
+/** The Worker's real dependencies: the shared known-sites cache and a drizzle insert. */
+function defaultDeps(env: Env): CollectDeps {
   known ??= createKnownSites(async () =>
     (await db(env).select({ key: sites.key }).from(sites)).map((row) => row.key),
   );
-  let isKnown: boolean;
+  return {
+    known,
+    insert: async (row) => {
+      await db(env).insert(events).values(row);
+    },
+  };
+}
+
+export async function collect(
+  request: Request,
+  env: Env,
+  deps: CollectDeps = defaultDeps(env),
+): Promise<Response> {
   try {
-    isKnown = await known.has(body.k);
-  } catch {
-    return new Response(null, { status: 503, headers: CORS });
-  }
-  if (!isKnown) return new Response(null, { status: 204, headers: CORS });
+    if (request.method !== "POST") return new Response(null, { status: 405, headers: CORS });
 
-  const userAgent = request.headers.get("user-agent") ?? "";
-  const day = new Date().toISOString().slice(0, 10);
-  const visitor = await shortHash(`${day}|${env.SALT}|${ip}|${userAgent}`);
-  const session = await shortHash(`${Math.floor(Date.now() / SESSION_MS)}|${visitor}`);
+    // A declared length must be digits. A present but malformed one is a client error.
+    const declaredLength = request.headers.get("content-length");
+    if (declaredLength !== null) {
+      if (!/^\d+$/.test(declaredLength)) return new Response(null, { status: 400, headers: CORS });
+      // Rejected on the declared length, before a single byte of the body is read.
+      if (Number(declaredLength) > MAX_BODY_BYTES) {
+        return new Response(null, { status: 413, headers: CORS });
+      }
+    }
 
-  await db(env)
-    .insert(events)
-    .values({
+    // The declared length is only a cheap first gate. A chunked body is capped as it streams in.
+    const text = await readBoundedBody(request, MAX_BODY_BYTES);
+    if (!text.ok) return new Response(null, { status: text.status, headers: CORS });
+
+    const read = readCollectBody(text.text);
+    if (!read.ok) return new Response(null, { status: read.status, headers: CORS });
+
+    const parsed = v.safeParse(CollectPayload, read.value);
+    if (!parsed.success) return new Response(null, { status: 400, headers: CORS });
+    const body = parsed.output;
+    if (propsTooLarge(body.p)) return new Response(null, { status: 413, headers: CORS });
+
+    const ip = request.headers.get("cf-connecting-ip") ?? "";
+    // Dropped before any hashing or insert, so private visits leave no trace.
+    if (isIgnored(ip, env.IGNORE_CIDRS)) return new Response(null, { status: 204, headers: CORS });
+
+    // Unknown keys are dropped with no insert. A DB outage on a cold cache cannot be answered.
+    let isKnown: boolean;
+    try {
+      isKnown = await deps.known.has(body.k);
+    } catch {
+      return new Response(null, { status: 503, headers: CORS });
+    }
+    if (!isKnown) return new Response(null, { status: 204, headers: CORS });
+
+    const userAgent = request.headers.get("user-agent") ?? "";
+    const day = new Date().toISOString().slice(0, 10);
+    const visitor = await shortHash(`${day}|${env.SALT}|${ip}|${userAgent}`);
+    const session = await shortHash(`${Math.floor(Date.now() / SESSION_MS)}|${visitor}`);
+
+    await deps.insert({
       site: body.k,
       kind: body.t,
       name: body.n,
@@ -95,7 +124,11 @@ async function collect(request: Request, env: Env): Promise<Response> {
       props: body.p ?? null,
     });
 
-  return new Response(null, { status: 204, headers: CORS });
+    return new Response(null, { status: 204, headers: CORS });
+  } catch {
+    // Any error that escapes the steps above still answers with CORS, so the browser shows the 500.
+    return new Response(null, { status: 500, headers: CORS });
+  }
 }
 
 function tracker(): Response {

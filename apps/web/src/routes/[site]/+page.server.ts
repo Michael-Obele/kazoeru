@@ -5,6 +5,7 @@ import {
   botCount,
   breakdown,
   dailySeries,
+  isWatching,
   recentEvents,
   referrers,
   siteSummary,
@@ -21,12 +22,15 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   if (!site) error(404, "No such property.");
   if (!site.public && !admin) error(403, "This property is private.");
 
+  // Only the signed-in viewer's own watchlist row is read here.
+  const watched = locals.user ? await isWatching(locals.user.id, site.key) : false;
+
   const days = RANGES.find((range) => range === Number(url.searchParams.get("days"))) ?? 30;
   const pages = await topNames(site.key, days, "pageview");
 
   // The daily series is not part of the public surface, so anonymous viewers get no chart data at all.
   if (!admin) {
-    return { site, admin, days, series: null, pages, stats: null };
+    return { site, admin, days, watched, series: null, pages, stats: null };
   }
 
   const [series, refs, countries, devices, names, bots, recent] = await Promise.all([
@@ -43,6 +47,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     site,
     admin,
     days,
+    watched,
     series,
     pages,
     stats: { referrers: refs, countries, devices, eventNames: names, bots, recent },

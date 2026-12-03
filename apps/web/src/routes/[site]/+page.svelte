@@ -1,17 +1,21 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { AreaChart } from "layerchart";
+	import BarList from "#lib/components/blocks/bar-list.svelte";
+	import DataTableFallback from "#lib/components/blocks/data-table-fallback.svelte";
+	import OperatorView from "#lib/components/blocks/operator-view.svelte";
 	import RangeSwitch from "#lib/components/blocks/range-switch.svelte";
 	import StatCard from "#lib/components/blocks/stat-card.svelte";
+	import VerdictBadge from "#lib/components/blocks/verdict-badge.svelte";
+	import VisibilityToggle from "#lib/components/blocks/visibility-toggle.svelte";
+	import WatchButton from "#lib/components/blocks/watch-button.svelte";
 	import { Badge } from "#lib/components/ui/badge";
-	import {
-		Card,
-		CardContent,
-		CardHeader,
-		CardTitle,
-	} from "#lib/components/ui/card";
-	import * as Table from "#lib/components/ui/table";
-	import { percentChange } from "#lib/series";
+	import { formatChange, percentChange } from "#lib/series";
+	import { trendSummary } from "#lib/summary";
+	import { verdictOf } from "#lib/verdict";
+	import MinusIcon from "@lucide/svelte/icons/minus";
+	import TrendingDownIcon from "@lucide/svelte/icons/trending-down";
+	import TrendingUpIcon from "@lucide/svelte/icons/trending-up";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
@@ -29,26 +33,30 @@
 		})),
 	);
 
-	const pageCeiling = $derived(
-		Math.max(1, ...data.pages.map((row) => row.views)),
+	const tableRows = $derived(
+		(data.series ?? []).map((point) => [point.day, point.views, point.visitors]),
 	);
 
-	function width(value: number, ceiling: number): string {
-		return `${Math.round((value / ceiling) * 100)}%`;
-	}
-
-	const referrers = $derived(
-		(data.stats?.referrers ?? []).map((row) => ({
-			name: row.referrer,
-			views: row.views,
-		})),
+	const summary = $derived(
+		trendSummary({
+			visitors30: data.site.visitors30,
+			previous30: data.site.previous30,
+			days: data.days,
+			series: data.series,
+			admin: data.admin,
+		}),
 	);
-
-	function hour(value: string): string {
-		return value.slice(0, 16).replace("T", " ");
-	}
 
 	const delta = $derived(percentChange(data.site.visitors30, data.site.previous30));
+
+	const trend = $derived(
+		delta === null || !data.admin
+			? null
+			: {
+					note: `${formatChange(delta)} vs previous 30d`,
+					icon: delta > 0 ? TrendingUpIcon : delta < 0 ? TrendingDownIcon : MinusIcon,
+				},
+	);
 
 	const lastSeenLabel = $derived(
 		data.site.lastSeen ? data.site.lastSeen.slice(0, 10) : "never",
@@ -60,9 +68,7 @@
 </svelte:head>
 
 <nav class="text-sm text-muted-foreground">
-	<a class="underline-offset-4 hover:underline" href={resolve("/")}
-		>Properties</a
-	>
+	<a class="underline-offset-4 hover:underline" href={resolve("/")}>Properties</a>
 	<span class="mx-1">/</span>
 	<span class="text-foreground">{data.site.name}</span>
 </nav>
@@ -70,79 +76,104 @@
 <div class="mt-2 flex flex-wrap items-center gap-2">
 	<h1 class="text-2xl font-semibold tracking-tight">{data.site.name}</h1>
 	<Badge variant="outline">{data.site.kind}</Badge>
-	{#if data.admin && !data.site.public}
-		<Badge variant="secondary">private</Badge>
+	<VerdictBadge verdict={verdictOf(data.site)} />
+	{#if data.admin}
+		{#if data.site.public}
+			<Badge variant="outline">public</Badge>
+		{:else}
+			<Badge variant="secondary">private</Badge>
+		{/if}
 	{/if}
 </div>
 
-<div class="mt-6 grid gap-4 sm:grid-cols-3">
+<div class="mt-3 flex flex-wrap items-center gap-3">
+	{#if data.user}
+		<WatchButton siteKey={data.site.key} siteName={data.site.name} watched={data.watched} />
+	{/if}
+	{#if data.admin}
+		<VisibilityToggle siteKey={data.site.key} isPublic={data.site.public} />
+	{/if}
+</div>
+
+<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+	<StatCard label="Visitors 24h" value={data.site.visitors1} />
 	<StatCard label="Visitors 7d" value={data.site.visitors7} />
-	<Card>
-		<CardHeader>
-			<CardTitle class="text-sm font-medium text-muted-foreground"
-				>Visitors 30d</CardTitle
-			>
-		</CardHeader>
-		<CardContent>
-			<div class="flex flex-wrap items-center gap-2">
-				<p class="text-2xl font-semibold tabular-nums">
-					{data.site.visitors30}
-				</p>
-				{#if delta !== null}
-					<Badge variant={delta < 0 ? "destructive" : "secondary"}>
-						{delta > 0 ? "+" : ""}{delta}%
-					</Badge>
-				{/if}
-			</div>
-		</CardContent>
-	</Card>
 	<StatCard
-		label={data.admin ? "Previous 30d" : "Last seen"}
-		value={data.admin ? data.site.previous30 : lastSeenLabel}
+		label="Visitors 30d"
+		value={data.site.visitors30}
+		note={trend?.note}
+		icon={trend?.icon}
+	/>
+	{#if data.admin}
+		<StatCard label="Previous 30d" value={data.site.previous30} />
+	{:else}
+		<StatCard label="Last seen" value={lastSeenLabel} />
+	{/if}
+</div>
+
+<div class="mt-8 flex items-center justify-between gap-4">
+	<h2 class="text-lg font-semibold">Traffic</h2>
+	<RangeSwitch
+		ranges={RANGES}
+		current={data.days}
+		href={(range) => `${resolve("/[site]", { site: data.site.key })}?days=${range}`}
 	/>
 </div>
 
-{#if data.series}
-	<div class="mt-8 flex items-center justify-between gap-4">
-		<h2 class="text-lg font-semibold">Traffic</h2>
-		<RangeSwitch
-			ranges={RANGES}
-			current={data.days}
-			href={(range) =>
-				`${resolve("/[site]", { site: data.site.key })}?days=${range}`}
-		/>
-	</div>
+<p class="mt-2 text-sm text-foreground">{summary}</p>
 
+{#if data.series}
 	{#if chartData.length === 0}
-		<p
-			class="mt-4 rounded-lg border border-dashed p-6 text-sm text-muted-foreground"
-		>
+		<p class="mt-4 rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
 			No pageviews in the last {data.days} days.
 		</p>
 	{:else}
-		<div class="mt-2 h-64 w-full rounded-xl border bg-card p-4">
-			<AreaChart
-				data={chartData}
-				x="day"
-				y="views"
-				series={[
-					{
-						key: "views",
-						label: "Views",
-						value: "views",
-						color: "var(--chart-2)",
-					},
-					{
-						key: "visitors",
-						label: "Visitors",
-						value: "visitors",
-						color: "var(--chart-4)",
-					},
-				]}
-				seriesLayout="overlap"
-				legend
-			/>
+		<div class="mt-2 rounded-xl border bg-card p-4">
+			<div role="img" aria-label={summary} class="h-64 w-full">
+				<AreaChart
+					data={chartData}
+					x="day"
+					y="views"
+					series={[
+						{
+							key: "visitors",
+							label: "Visitors",
+							value: "visitors",
+							color: "var(--primary)",
+							props: {
+								fill: "var(--primary)",
+								fillOpacity: 0.12,
+								stroke: "none",
+								line: { stroke: "var(--primary)", strokeWidth: 2 },
+							},
+						},
+						{
+							key: "views",
+							label: "Views",
+							value: "views",
+							color: "var(--muted-foreground)",
+							props: {
+								fill: "none",
+								fillOpacity: 0,
+								stroke: "none",
+								line: {
+									stroke: "var(--muted-foreground)",
+									strokeWidth: 2,
+									"stroke-dasharray": "6 4",
+								},
+							},
+						},
+					]}
+					seriesLayout="overlap"
+					legend
+				/>
+			</div>
 		</div>
+		<DataTableFallback
+			caption="Daily views and visitors"
+			columns={["Day", "Views", "Visitors"]}
+			rows={tableRows}
+		/>
 	{/if}
 {/if}
 
@@ -152,142 +183,11 @@
 		Nothing recorded in the last {data.days} days.
 	</p>
 {:else}
-	<ul class="mt-2 grid gap-3 rounded-xl border bg-card p-4">
-		{#each data.pages as page (page.name)}
-			<li>
-				<div class="flex items-baseline justify-between gap-4 text-sm">
-					<span class="truncate font-mono">{page.name}</span>
-					<span class="shrink-0 tabular-nums text-muted-foreground">
-						{page.views} views · {page.visitors} visitors
-					</span>
-				</div>
-				<div class="mt-1 h-1.5 rounded-full bg-muted">
-					<div
-						class="h-full rounded-full bg-primary"
-						style="width: {width(page.views, pageCeiling)}"
-					></div>
-				</div>
-			</li>
-		{/each}
-	</ul>
+	<div class="mt-2">
+		<BarList label="Top pages" rows={data.pages} mono />
+	</div>
 {/if}
 
 {#if data.admin && data.stats}
-	{#snippet ranking(title: string, rows: { name: string; views: number }[])}
-		<Card>
-			<CardHeader>
-				<CardTitle class="text-sm font-medium text-muted-foreground"
-					>{title}</CardTitle
-				>
-			</CardHeader>
-			<CardContent>
-				{#if rows.length === 0}
-					<p class="text-sm text-muted-foreground">None</p>
-				{:else}
-					<ul class="grid gap-1 text-sm">
-						{#each rows as row (row.name)}
-							<li class="flex justify-between gap-3">
-								<span class="truncate">{row.name}</span>
-								<span class="tabular-nums text-muted-foreground"
-									>{row.views}</span
-								>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</CardContent>
-		</Card>
-	{/snippet}
-
-	<div class="mt-10 border-t pt-6">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<h2 class="text-lg font-semibold">Operator view</h2>
-			<a
-				class="text-sm underline underline-offset-4"
-				href={resolve("/[site]/events", { site: data.site.key })}
-			>
-				All events
-			</a>
-		</div>
-
-		<div class="mt-4 grid gap-4 sm:grid-cols-3">
-			{@render ranking("Referrers", referrers)}
-			{@render ranking("Countries", data.stats.countries)}
-			{@render ranking("Devices", data.stats.devices)}
-		</div>
-
-		<div class="mt-6 grid gap-6 sm:grid-cols-2">
-			<div>
-				<h3 class="text-sm font-medium">Event names</h3>
-				{#if data.stats.eventNames.length === 0}
-					<p class="mt-2 text-sm text-muted-foreground">
-						No custom events in the last {data.days} days.
-					</p>
-				{:else}
-					<ul class="mt-2 grid gap-1 text-sm">
-						{#each data.stats.eventNames as row (row.name)}
-							<li class="flex justify-between gap-3">
-								<span class="truncate font-mono"
-									>{row.name}</span
-								>
-								<span class="tabular-nums text-muted-foreground"
-									>{row.views}</span
-								>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</div>
-			<div>
-				<h3 class="text-sm font-medium">Bots</h3>
-				<p class="mt-2 text-sm text-muted-foreground">
-					{data.stats.bots} bot requests in the last {data.days} days,
-					excluded from every number above.
-				</p>
-			</div>
-		</div>
-
-		<h3 class="mt-6 text-sm font-medium">Recent events</h3>
-		{#if data.stats.recent.length === 0}
-			<p class="mt-2 text-sm text-muted-foreground">Nothing yet.</p>
-		{:else}
-			<div class="mt-2 overflow-hidden rounded-xl border">
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head>When</Table.Head>
-							<Table.Head>Kind</Table.Head>
-							<Table.Head>Name</Table.Head>
-							<Table.Head>Referrer</Table.Head>
-							<Table.Head>Country</Table.Head>
-							<Table.Head>Device</Table.Head>
-							<Table.Head>Bot</Table.Head>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each data.stats.recent as event (event.id)}
-							<Table.Row>
-								<Table.Cell
-									class="tabular-nums text-muted-foreground"
-									>{hour(event.ts)}</Table.Cell
-								>
-								<Table.Cell>{event.kind}</Table.Cell>
-								<Table.Cell class="font-mono"
-									>{event.name}</Table.Cell
-								>
-								<Table.Cell class="max-w-40 truncate"
-									>{event.referrer ?? "—"}</Table.Cell
-								>
-								<Table.Cell>{event.country ?? "—"}</Table.Cell>
-								<Table.Cell>{event.device ?? "—"}</Table.Cell>
-								<Table.Cell
-									>{event.isBot ? "yes" : "no"}</Table.Cell
-								>
-							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
-			</div>
-		{/if}
-	</div>
+	<OperatorView siteKey={data.site.key} days={data.days} stats={data.stats} />
 {/if}

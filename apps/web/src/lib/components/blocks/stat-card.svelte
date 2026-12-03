@@ -1,7 +1,18 @@
 <script lang="ts">
+	import type { Component } from "svelte";
 	import { Card, CardContent, CardHeader, CardTitle } from "#lib/components/ui/card";
 
-	let { label, value }: { label: string; value: string | number } = $props();
+	let {
+		label,
+		value,
+		note,
+		icon: Icon,
+	}: {
+		label: string;
+		value: string | number;
+		note?: string;
+		icon?: Component<{ class?: string; "aria-hidden"?: "true" }>;
+	} = $props();
 </script>
 
 <Card>
@@ -10,5 +21,13 @@
 	</CardHeader>
 	<CardContent>
 		<p class="text-2xl font-semibold tabular-nums">{value}</p>
+		{#if note}
+			<p class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+				{#if Icon}
+					<Icon class="size-4 shrink-0" aria-hidden="true" />
+				{/if}
+				<span>{note}</span>
+			</p>
+		{/if}
 	</CardContent>
 </Card>

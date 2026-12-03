@@ -10,7 +10,7 @@
 	{#each ranges as range (range)}
 		<a
 			href={href(range)}
-			class="rounded-md px-2 py-1 tabular-nums {range === current
+			class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 tabular-nums {range === current
 				? 'bg-secondary font-medium'
 				: 'text-muted-foreground hover:text-foreground'}"
 			aria-current={range === current ? "true" : undefined}

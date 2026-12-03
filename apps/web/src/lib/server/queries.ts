@@ -280,6 +280,17 @@ export async function watchlistFor(userId: string): Promise<string[]> {
   return rows.map((row) => row.siteKey);
 }
 
+export async function isWatching(userId: string, siteKey: string): Promise<boolean> {
+  if (!isValidSiteKey(siteKey)) return false;
+
+  const rows = await db
+    .select({ siteKey: watchlist.siteKey })
+    .from(watchlist)
+    .where(and(eq(watchlist.userId, userId), eq(watchlist.siteKey, siteKey)))
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function toggleWatch(userId: string, siteKey: string): Promise<void> {
   if (!isValidSiteKey(siteKey)) return;
 

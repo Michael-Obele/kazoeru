@@ -136,18 +136,18 @@
 							/>
 						</Table.Cell>
 					{/if}
-					<Table.Cell class="hidden px-2 text-right tabular-nums lg:table-cell"
+					<Table.Cell class="hidden px-2 text-right tabular-nums whitespace-nowrap lg:table-cell"
 						>{site.visitors1}</Table.Cell
 					>
-					<Table.Cell class="hidden px-2 text-right tabular-nums sm:table-cell"
+					<Table.Cell class="hidden px-2 text-right tabular-nums whitespace-nowrap sm:table-cell"
 						>{site.visitors7}</Table.Cell
 					>
-					<Table.Cell class="px-2 text-right tabular-nums"
+					<Table.Cell class="px-2 text-right tabular-nums whitespace-nowrap"
 						>{site.visitors30}</Table.Cell
 					>
 					{#if admin}
 						<Table.Cell
-							class="hidden px-2 text-right tabular-nums xl:table-cell"
+							class="hidden px-2 text-right tabular-nums whitespace-nowrap xl:table-cell"
 						>
 							{@const delta = formatChange(
 								percentChange(site.visitors30, site.previous30),
@@ -172,7 +172,7 @@
 						</Table.Cell>
 					{/if}
 					<Table.Cell
-						class="hidden px-2 text-right tabular-nums text-muted-foreground lg:table-cell"
+						class="hidden px-2 text-right tabular-nums whitespace-nowrap text-muted-foreground lg:table-cell"
 					>
 						{dateOnly(site.lastSeen)}
 					</Table.Cell>

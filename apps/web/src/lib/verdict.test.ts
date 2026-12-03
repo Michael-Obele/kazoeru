@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { QUIET_BELOW, VERDICT_HINT, VERDICT_LABEL, type Verdict, verdictOf } from "./verdict";
+import {
+  QUIET_BELOW,
+  TREND_PCT,
+  VERDICT_HINT,
+  VERDICT_LABEL,
+  type Verdict,
+  verdictOf,
+} from "./verdict";
 
 const SEEN = "2026-12-03T15:00:00.000Z";
 
@@ -44,6 +51,14 @@ describe("verdictOf", () => {
   test("active when there is no previous window to compare with (anonymous viewer case)", () => {
     expect(verdictOf(site(50, 0))).toBe("active");
   });
+
+  test("quiet wins over growing: a small site that tripled is still quiet", () => {
+    expect(verdictOf(site(5, 1))).toBe("quiet");
+  });
+
+  test("quiet wins over shrinking: 9 visitors down from 500 is still quiet", () => {
+    expect(verdictOf(site(9, 500))).toBe("quiet");
+  });
 });
 
 describe("labels and hints", () => {
@@ -54,6 +69,15 @@ describe("labels and hints", () => {
       expect(VERDICT_LABEL[verdict].length).toBeGreaterThan(0);
       expect(VERDICT_HINT[verdict].length).toBeGreaterThan(0);
     }
+  });
+
+  test("the quiet hint states the QUIET_BELOW threshold", () => {
+    expect(VERDICT_HINT.quiet).toContain(String(QUIET_BELOW));
+  });
+
+  test("the growing and shrinking hints state the TREND_PCT threshold", () => {
+    expect(VERDICT_HINT.growing).toContain(String(TREND_PCT));
+    expect(VERDICT_HINT.shrinking).toContain(String(TREND_PCT));
   });
 
   test("the record keys match the verdict union exactly", () => {

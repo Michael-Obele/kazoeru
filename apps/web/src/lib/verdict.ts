@@ -34,8 +34,8 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
 export const VERDICT_HINT: Record<Verdict, string> = {
   never: "No human visit has ever been recorded",
   dead: "No human visitor in 30 days",
-  quiet: "Fewer than 10 human visitors in 30 days",
+  quiet: `Fewer than ${QUIET_BELOW} human visitors in 30 days`,
   active: "Steady human traffic over 30 days",
-  growing: "30 day visitors are up 25% or more on the 30 days before",
-  shrinking: "30 day visitors are down 25% or more on the 30 days before",
+  growing: `30 day visitors are up ${TREND_PCT}% or more on the 30 days before`,
+  shrinking: `30 day visitors are down ${TREND_PCT}% or more on the 30 days before`,
 };

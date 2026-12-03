@@ -163,7 +163,7 @@
 							{#if data.user}
 								<Table.Head class="w-10"></Table.Head>
 							{/if}
-							<Table.Head>Property</Table.Head>
+							<Table.Head class="min-w-40">Property</Table.Head>
 							<Table.Head>Status</Table.Head>
 							{#if data.admin}
 								<Table.Head class="hidden whitespace-nowrap lg:table-cell"
@@ -181,12 +181,12 @@
 								<span class="sr-only sm:not-sr-only">Visitors 30d</span>
 							</Table.Head>
 							{#if data.admin}
-								<Table.Head class="hidden text-right whitespace-nowrap sm:table-cell"
+								<Table.Head class="hidden text-right whitespace-nowrap xl:table-cell"
 									>vs previous 30d</Table.Head
 								>
-								<Table.Head class="hidden sm:table-cell">Visibility</Table.Head>
+								<Table.Head class="hidden xl:table-cell">Visibility</Table.Head>
 							{/if}
-							<Table.Head class="hidden text-right whitespace-nowrap sm:table-cell"
+							<Table.Head class="hidden text-right whitespace-nowrap lg:table-cell"
 								>Last seen</Table.Head
 							>
 						</Table.Row>
@@ -219,7 +219,7 @@
 										/>
 									</Table.Cell>
 								{/if}
-								<Table.Cell class="max-w-[22rem] px-2 whitespace-normal">
+								<Table.Cell class="min-w-40 max-w-[22rem] px-2 whitespace-normal">
 									<div class="flex flex-wrap items-center gap-2">
 										<a
 											class="font-medium break-words underline-offset-4 hover:underline"
@@ -254,7 +254,7 @@
 									>{site.visitors30}</Table.Cell
 								>
 								{#if data.admin}
-									<Table.Cell class="hidden px-2 text-right tabular-nums sm:table-cell">
+									<Table.Cell class="hidden px-2 text-right tabular-nums xl:table-cell">
 										{@const delta = formatChange(
 											percentChange(site.visitors30, site.previous30),
 										)}
@@ -270,7 +270,7 @@
 											<span class="text-muted-foreground">—</span>
 										{/if}
 									</Table.Cell>
-									<Table.Cell class="hidden px-2 sm:table-cell">
+									<Table.Cell class="hidden px-2 xl:table-cell">
 										<VisibilityToggle
 											siteKey={site.key}
 											isPublic={site.public}
@@ -278,7 +278,7 @@
 									</Table.Cell>
 								{/if}
 								<Table.Cell
-									class="hidden px-2 text-right tabular-nums text-muted-foreground sm:table-cell"
+									class="hidden px-2 text-right tabular-nums text-muted-foreground lg:table-cell"
 								>
 									{lastSeen(site.lastSeen)}
 								</Table.Cell>

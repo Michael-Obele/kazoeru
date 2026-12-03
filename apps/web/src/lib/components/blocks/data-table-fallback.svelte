@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as Table from "#lib/components/ui/table";
+	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 
 	// Rows and columns have no stable id and the table is replaced wholesale, so position is the key.
 
@@ -14,10 +15,11 @@
 	} = $props();
 </script>
 
-<details class="mt-3 rounded-xl border bg-card">
+<details class="group mt-3 rounded-xl border bg-card">
 	<summary
-		class="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium underline-offset-4 hover:underline"
+		class="flex min-h-11 cursor-pointer items-center gap-2 px-4 text-sm font-medium underline-offset-4 hover:underline"
 	>
+		<ChevronRightIcon class="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
 		View as table
 	</summary>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->

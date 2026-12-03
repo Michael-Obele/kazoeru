@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from "svelte-sonner";
+	import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
 	import { Button } from "#lib/components/ui/button";
 	import { Checkbox } from "#lib/components/ui/checkbox";
 	import { Input } from "#lib/components/ui/input";
@@ -30,8 +31,11 @@
 	});
 </script>
 
-<details class="mt-8 rounded-xl border bg-card p-4" {open}>
-	<summary class="cursor-pointer text-sm font-medium">Add property</summary>
+<details class="group mt-8 rounded-xl border bg-card p-4" {open}>
+	<summary class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
+		<ChevronRightIcon class="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
+		Add property
+	</summary>
 
 	<form {...addSite} class="mt-4 flex flex-col gap-4">
 		<div class="flex flex-col gap-2">

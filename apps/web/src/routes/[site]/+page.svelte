@@ -95,7 +95,7 @@
 	{/if}
 </div>
 
-<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
 	<StatCard label="Visitors 24h" value={data.site.visitors1} />
 	<StatCard label="Visitors 7d" value={data.site.visitors7} />
 	<StatCard
@@ -143,8 +143,7 @@
 							props: {
 								fill: "var(--primary)",
 								fillOpacity: 0.12,
-								stroke: "none",
-								line: { stroke: "var(--primary)", strokeWidth: 2 },
+								line: { class: "fill-none stroke-primary stroke-2" },
 							},
 						},
 						{
@@ -155,11 +154,8 @@
 							props: {
 								fill: "none",
 								fillOpacity: 0,
-								stroke: "none",
 								line: {
-									stroke: "var(--muted-foreground)",
-									strokeWidth: 2,
-									"stroke-dasharray": "6 4",
+									class: "fill-none stroke-muted-foreground stroke-2 [stroke-dasharray:6_4]",
 								},
 							},
 						},

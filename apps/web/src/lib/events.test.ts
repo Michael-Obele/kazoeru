@@ -1,0 +1,127 @@
+import { describe, expect, test } from "bun:test";
+import { groupTools, shapeProps, shortText } from "./events";
+
+describe("groupTools", () => {
+  test("splits tool: names from the rest and keeps order", () => {
+    const rows = [
+      { name: "tool:search", views: 3 },
+      { name: "signup", views: 2 },
+      { name: "tool:qr-code", views: 1 },
+      { name: "export", views: 4 },
+    ];
+
+    expect(groupTools(rows)).toEqual({
+      tools: [
+        { name: "tool:search", views: 3 },
+        { name: "tool:qr-code", views: 1 },
+      ],
+      other: [
+        { name: "signup", views: 2 },
+        { name: "export", views: 4 },
+      ],
+    });
+  });
+
+  test("only a leading tool: prefix counts", () => {
+    const { tools, other } = groupTools([{ name: "not tool:x" }, { name: "tool" }]);
+
+    expect(tools).toEqual([]);
+    expect(other).toEqual([{ name: "not tool:x" }, { name: "tool" }]);
+  });
+
+  test("empty input gives two empty groups", () => {
+    expect(groupTools([])).toEqual({ tools: [], other: [] });
+  });
+});
+
+describe("shapeProps", () => {
+  test("sums each prop, sorts props by total then name, and values by count then value", () => {
+    const rows = [
+      { prop: "plan", value: "pro", n: 2 },
+      { prop: "plan", value: "free", n: 5 },
+      { prop: "plan", value: "team", n: 2 },
+      { prop: "lang", value: "en", n: 4 },
+      { prop: "lang", value: "de", n: 4 },
+      { prop: "app", value: "web", n: 3 },
+    ];
+
+    expect(shapeProps(rows)).toEqual([
+      {
+        prop: "plan",
+        total: 9,
+        values: [
+          { value: "free", n: 5 },
+          { value: "pro", n: 2 },
+          { value: "team", n: 2 },
+        ],
+      },
+      {
+        prop: "lang",
+        total: 8,
+        values: [
+          { value: "de", n: 4 },
+          { value: "en", n: 4 },
+        ],
+      },
+      { prop: "app", total: 3, values: [{ value: "web", n: 3 }] },
+    ]);
+  });
+
+  test("ties between props with equal totals fall back to the prop name", () => {
+    const shaped = shapeProps([
+      { prop: "zeta", value: "a", n: 1 },
+      { prop: "alpha", value: "a", n: 1 },
+    ]);
+
+    expect(shaped.map((row) => row.prop)).toEqual(["alpha", "zeta"]);
+  });
+
+  test("keeps exactly keyLimit props and valueLimit values, no more", () => {
+    const rows = ["a", "b", "c"].flatMap((prop, p) =>
+      ["x", "y", "z"].map((value, v) => ({ prop, value, n: 10 - p - v })),
+    );
+
+    const shaped = shapeProps(rows, 2, 2);
+
+    expect(shaped.map((row) => row.prop)).toEqual(["a", "b"]);
+    expect(shaped.every((row) => row.values.length === 2)).toBe(true);
+  });
+
+  test("a limit larger than the data keeps everything", () => {
+    const shaped = shapeProps([{ prop: "k", value: "v", n: 1 }], 5, 5);
+
+    expect(shaped).toEqual([{ prop: "k", total: 1, values: [{ value: "v", n: 1 }] }]);
+  });
+
+  test("empty input gives an empty list", () => {
+    expect(shapeProps([])).toEqual([]);
+  });
+});
+
+describe("shortText", () => {
+  test("returns a value at exactly the limit unchanged", () => {
+    const value = "a".repeat(120);
+
+    expect(shortText(value)).toBe(value);
+    expect(shortText(value)).toHaveLength(120);
+  });
+
+  test("truncates a 130 character value to 120 characters ending in a single ellipsis", () => {
+    const value = "b".repeat(130);
+    const out = shortText(value);
+
+    expect(out).toHaveLength(120);
+    expect(out.endsWith("...")).toBe(true);
+    expect(out.endsWith("....")).toBe(false);
+    expect(out).toBe(`${"b".repeat(117)}...`);
+  });
+
+  test("respects a custom max", () => {
+    expect(shortText("abcdefghij", 6)).toBe("abc...");
+    expect(shortText("abcdef", 6)).toBe("abcdef");
+  });
+
+  test("empty input stays empty", () => {
+    expect(shortText("")).toBe("");
+  });
+});

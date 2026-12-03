@@ -182,6 +182,86 @@ export async function topNames(
     .limit(limit);
 }
 
+export type EventSummaryRow = {
+  name: string;
+  views: number;
+  visitors: number;
+  lastSeen: string | null;
+};
+
+/** Custom event names for one site in the window, busiest first. Human traffic only. */
+export async function eventSummary(
+  siteKey: string,
+  days: number,
+  limit = 51,
+): Promise<EventSummaryRow[]> {
+  if (!isValidSiteKey(siteKey)) return [];
+
+  const rows = await db
+    .select({
+      name: events.name,
+      views: sql<number>`(count(*))::int`,
+      visitors: sql<number>`(count(distinct ${events.visitor}))::int`,
+      lastSeen: sql<unknown>`max(${events.ts})`,
+    })
+    .from(events)
+    .where(and(windowed(siteKey, days), eq(events.kind, "event")))
+    .groupBy(events.name)
+    .orderBy(desc(sql`count(*)`), events.name)
+    .limit(limit);
+
+  return rows.map((row) => ({
+    name: row.name,
+    views: Number(row.views),
+    visitors: Number(row.visitors),
+    lastSeen: isoOrNull(row.lastSeen),
+  }));
+}
+
+export type PropBreakdownRow = { prop: string; value: string; n: number };
+
+/**
+ * Prop key and value counts for one event name. Every value is a bound parameter. Values are cut to
+ * 200 characters, and at most 500 pairs come back, most frequent first.
+ */
+export async function propBreakdown(
+  siteKey: string,
+  name: string,
+  days: number,
+): Promise<PropBreakdownRow[]> {
+  if (!isValidSiteKey(siteKey)) return [];
+
+  const eventName = name.slice(0, 300);
+  const { rows } = await db.execute<{ prop: string; value: string | null; n: number }>(sql`
+		select
+			kv.key as prop,
+			left(kv.value, 200) as value,
+			count(*)::int as n
+		from events e
+		cross join lateral jsonb_each_text(
+			case when jsonb_typeof(e.props) = 'object' then e.props else '{}'::jsonb end
+		) as kv
+		where e.site = ${siteKey}
+			and e.name = ${eventName}
+			and e.is_bot = false
+			and e.ts >= ${since(days).toISOString()}::timestamptz
+		group by kv.key, left(kv.value, 200)
+		order by count(*) desc
+		limit 500
+	`);
+
+  // A JSON null and an empty string both arrive as "", so their counts merge to keep (prop, value) unique.
+  const merged = new Map<string, PropBreakdownRow>();
+  for (const row of rows) {
+    const value = row.value ?? "";
+    const key = `${row.prop}\u0000${value}`;
+    const hit = merged.get(key);
+    if (hit) hit.n += Number(row.n);
+    else merged.set(key, { prop: row.prop, value, n: Number(row.n) });
+  }
+  return [...merged.values()];
+}
+
 export async function referrers(siteKey: string, days: number, limit = 10): Promise<ReferrerRow[]> {
   if (!isValidSiteKey(siteKey)) return [];
 

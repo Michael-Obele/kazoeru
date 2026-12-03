@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { AreaChart } from "layerchart";
+	import RangeSwitch from "#lib/components/blocks/range-switch.svelte";
+	import StatCard from "#lib/components/blocks/stat-card.svelte";
 	import { Badge } from "#lib/components/ui/badge";
 	import {
 		Card,
@@ -47,6 +49,10 @@
 	}
 
 	const delta = $derived(percentChange(data.site.visitors30, data.site.previous30));
+
+	const lastSeenLabel = $derived(
+		data.site.lastSeen ? data.site.lastSeen.slice(0, 10) : "never",
+	);
 </script>
 
 <svelte:head>
@@ -70,18 +76,7 @@
 </div>
 
 <div class="mt-6 grid gap-4 sm:grid-cols-3">
-	<Card>
-		<CardHeader>
-			<CardTitle class="text-sm font-medium text-muted-foreground"
-				>Visitors 7d</CardTitle
-			>
-		</CardHeader>
-		<CardContent>
-			<p class="text-2xl font-semibold tabular-nums">
-				{data.site.visitors7}
-			</p>
-		</CardContent>
-	</Card>
+	<StatCard label="Visitors 7d" value={data.site.visitors7} />
 	<Card>
 		<CardHeader>
 			<CardTitle class="text-sm font-medium text-muted-foreground"
@@ -101,47 +96,21 @@
 			</div>
 		</CardContent>
 	</Card>
-	<Card>
-		<CardHeader>
-			<CardTitle class="text-sm font-medium text-muted-foreground">
-				{data.admin ? "Previous 30d" : "Last seen"}
-			</CardTitle>
-		</CardHeader>
-		<CardContent>
-			{#if data.admin}
-				<p class="text-2xl font-semibold tabular-nums">
-					{data.site.previous30}
-				</p>
-			{:else}
-				<p class="text-2xl font-semibold tabular-nums">
-					{data.site.lastSeen
-						? data.site.lastSeen.slice(0, 10)
-						: "never"}
-				</p>
-			{/if}
-		</CardContent>
-	</Card>
+	<StatCard
+		label={data.admin ? "Previous 30d" : "Last seen"}
+		value={data.admin ? data.site.previous30 : lastSeenLabel}
+	/>
 </div>
 
 {#if data.series}
 	<div class="mt-8 flex items-center justify-between gap-4">
 		<h2 class="text-lg font-semibold">Traffic</h2>
-		<div class="flex items-center gap-1 text-sm">
-			{#each RANGES as range (range)}
-				<a
-					href="{resolve('/[site]', {
-						site: data.site.key,
-					})}?days={range}"
-					class="rounded-md px-2 py-1 tabular-nums {range ===
-					data.days
-						? 'bg-secondary font-medium'
-						: 'text-muted-foreground hover:text-foreground'}"
-					aria-current={range === data.days ? "true" : undefined}
-				>
-					{range}d
-				</a>
-			{/each}
-		</div>
+		<RangeSwitch
+			ranges={RANGES}
+			current={data.days}
+			href={(range) =>
+				`${resolve("/[site]", { site: data.site.key })}?days=${range}`}
+		/>
 	</div>
 
 	{#if chartData.length === 0}

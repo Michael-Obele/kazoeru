@@ -123,6 +123,7 @@
 							</a>
 							<Badge variant="outline">{site.kind}</Badge>
 						</div>
+						<span class="block font-mono text-xs break-all text-muted-foreground">{site.key}</span>
 					</Table.Cell>
 					<Table.Cell class="px-2">
 						<VerdictBadge verdict={verdictOf(site)} />

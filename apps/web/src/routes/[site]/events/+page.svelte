@@ -2,6 +2,7 @@
 	import { resolve } from "$app/paths";
 	import BarList from "#lib/components/blocks/bar-list.svelte";
 	import EmptyState from "#lib/components/blocks/empty-state.svelte";
+	import PageError from "#lib/components/blocks/page-error.svelte";
 	import RecentEventsTable from "#lib/components/blocks/recent-events-table.svelte";
 	import { Card, CardContent, CardHeader, CardTitle } from "#lib/components/ui/card";
 	import * as Table from "#lib/components/ui/table";
@@ -62,40 +63,51 @@
 			No custom events in the last {data.days} days.
 		</p>
 	{:else}
-		<div class="mt-2 overflow-hidden rounded-xl border">
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<!-- A scroll region must take focus so keyboard users can reach its overflow (WCAG 2.1.1). -->
-			<div role="region" aria-label="Event names" tabindex="0" class="overflow-x-auto">
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head>Name</Table.Head>
-							<Table.Head class="text-right">Views</Table.Head>
-							<Table.Head class="text-right">Visitors</Table.Head>
-							<Table.Head>Last seen</Table.Head>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#if grouped.tools.length > 0}
+		<svelte:boundary onerror={(error) => console.error("event names table failed to render", error)}>
+			<div class="mt-2 overflow-hidden rounded-xl border">
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<!-- A scroll region must take focus so keyboard users can reach its overflow (WCAG 2.1.1). -->
+				<div role="region" aria-label="Event names" tabindex="0" class="overflow-x-auto">
+					<Table.Root>
+						<Table.Header>
 							<Table.Row>
-								<Table.Cell colspan={4} class="bg-muted font-semibold text-foreground">Tools</Table.Cell>
+								<Table.Head>Name</Table.Head>
+								<Table.Head class="text-right">Views</Table.Head>
+								<Table.Head class="text-right">Visitors</Table.Head>
+								<Table.Head>Last seen</Table.Head>
 							</Table.Row>
-							{#each grouped.tools as row (row.name)}
-								{@render nameRow(row)}
-							{/each}
-						{/if}
-						{#if grouped.other.length > 0}
-							<Table.Row>
-								<Table.Cell colspan={4} class="bg-muted font-semibold text-foreground">Events</Table.Cell>
-							</Table.Row>
-							{#each grouped.other as row (row.name)}
-								{@render nameRow(row)}
-							{/each}
-						{/if}
-					</Table.Body>
-				</Table.Root>
+						</Table.Header>
+						<Table.Body>
+							{#if grouped.tools.length > 0}
+								<Table.Row>
+									<Table.Cell colspan={4} class="bg-muted font-semibold text-foreground">Tools</Table.Cell>
+								</Table.Row>
+								{#each grouped.tools as row (row.name)}
+									{@render nameRow(row)}
+								{/each}
+							{/if}
+							{#if grouped.other.length > 0}
+								<Table.Row>
+									<Table.Cell colspan={4} class="bg-muted font-semibold text-foreground">Events</Table.Cell>
+								</Table.Row>
+								{#each grouped.other as row (row.name)}
+									{@render nameRow(row)}
+								{/each}
+							{/if}
+						</Table.Body>
+					</Table.Root>
+				</div>
 			</div>
-		</div>
+
+			{#snippet failed(_error, reset)}
+				<PageError
+					class="mt-2 p-6"
+					title="The event names could not be drawn"
+					message="Try again in a moment."
+					onretry={reset}
+				/>
+			{/snippet}
+		</svelte:boundary>
 		{#if data.truncated}
 			<p class="mt-2 text-sm text-muted-foreground">Showing the top 50 event names.</p>
 		{/if}
@@ -107,34 +119,45 @@
 			Select an event to see which props it carries.
 		</p>
 	{:else}
-		<Card class="mt-2 min-w-0">
-			<CardHeader>
-				<CardTitle>
-					<h3 class="font-mono text-base font-medium">Props for {data.selected}</h3>
-				</CardTitle>
-			</CardHeader>
-			<CardContent class="min-w-0">
-				{#if data.props.length === 0}
-					<p class="text-sm text-muted-foreground">No props recorded for this event.</p>
-				{:else}
-					<div class="grid min-w-0 gap-4">
-						{#each data.props as shape, i (shape.prop)}
-							<!-- The id comes from the index, so a prop key with spaces or quotes still makes a valid id. -->
-							<section class="grid min-w-0 gap-2" aria-labelledby={`prop-${i}`}>
-								<h4 id={`prop-${i}`} class="font-mono text-sm font-medium">{shape.prop}</h4>
-								<BarList
-									label={`Top values for ${shape.prop}`}
-									mono
-									bordered={false}
-									unit="event"
-									rows={propBarRows(shape.values)}
-								/>
-							</section>
-						{/each}
-					</div>
-				{/if}
-			</CardContent>
-		</Card>
+		<svelte:boundary onerror={(error) => console.error("props explorer failed to render", error)}>
+			<Card class="mt-2 min-w-0">
+				<CardHeader>
+					<CardTitle>
+						<h3 class="font-mono text-base font-medium">Props for {data.selected}</h3>
+					</CardTitle>
+				</CardHeader>
+				<CardContent class="min-w-0">
+					{#if data.props.length === 0}
+						<p class="text-sm text-muted-foreground">No props recorded for this event.</p>
+					{:else}
+						<div class="grid min-w-0 gap-4">
+							{#each data.props as shape, i (shape.prop)}
+								<!-- The id comes from the index, so a prop key with spaces or quotes still makes a valid id. -->
+								<section class="grid min-w-0 gap-2" aria-labelledby={`prop-${i}`}>
+									<h4 id={`prop-${i}`} class="font-mono text-sm font-medium">{shape.prop}</h4>
+									<BarList
+										label={`Top values for ${shape.prop}`}
+										mono
+										bordered={false}
+										unit="event"
+										rows={propBarRows(shape.values)}
+									/>
+								</section>
+							{/each}
+						</div>
+					{/if}
+				</CardContent>
+			</Card>
+
+			{#snippet failed(_error, reset)}
+				<PageError
+					class="mt-2 p-6"
+					title="The props could not be drawn"
+					message="Try again in a moment."
+					onretry={reset}
+				/>
+			{/snippet}
+		</svelte:boundary>
 	{/if}
 
 	<h2 class="mt-8 text-lg font-semibold">Recent</h2>

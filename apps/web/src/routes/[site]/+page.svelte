@@ -94,6 +94,10 @@
 	{/if}
 </div>
 
+<p class="mt-1 text-sm text-muted-foreground" title={data.site.lastSeen ?? undefined}>
+	Last seen {lastSeenLabel}
+</p>
+
 <div class="mt-3 flex flex-wrap items-center gap-3">
 	{#if data.user}
 		<WatchButton siteKey={data.site.key} siteName={data.site.name} watched={data.watched} />

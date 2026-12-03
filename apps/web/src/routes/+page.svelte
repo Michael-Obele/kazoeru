@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { navigating } from "$app/state";
 	import { resolve } from "$app/paths";
 	import { toast } from "svelte-sonner";
 	import NeedsAttention from "#lib/components/blocks/needs-attention.svelte";
@@ -16,6 +17,7 @@
 	import * as Tooltip from "#lib/components/ui/tooltip";
 	import { addSite } from "#lib/remote";
 	import { type SortKey, portfolioHref, SITE_KINDS } from "#lib/portfolio";
+	import { sparklineLabel } from "#lib/sparkline";
 	import { formatChange, percentChange } from "#lib/series";
 	import { verdictOf } from "#lib/verdict";
 	import type { PageProps } from "./$types";
@@ -63,10 +65,8 @@
 		return value ? value.slice(0, 10) : "never";
 	}
 
-	function sparkLabel(name: string, values: number[]): string {
-		const total = values.reduce((sum, value) => sum + value, 0);
-		return `${name}: ${total} visitors in 14 days`;
-	}
+	// True while a sort or filter link is loading the next page of rows.
+	const loading = $derived(navigating.to !== null);
 </script>
 
 <svelte:head>
@@ -117,7 +117,7 @@
 					variant={active ? "default" : "outline"}
 					size="sm"
 					aria-current={active ? "true" : undefined}
-					class="pointer-coarse:min-h-11"
+					class="min-h-11 min-w-11 px-3"
 				>
 					{filter.label}
 				</Button>
@@ -132,7 +132,7 @@
 					variant={active ? "default" : "outline"}
 					size="sm"
 					aria-current={active ? "true" : undefined}
-					class="pointer-coarse:min-h-11"
+					class="min-h-11 min-w-11 px-3"
 				>
 					{option.label}
 				</Button>
@@ -140,12 +140,19 @@
 		</nav>
 	</div>
 
-	<svelte:boundary>
+	<svelte:boundary
+		onerror={(error) => console.error("portfolio table failed to render", error)}
+	>
+		{#if loading}
+			<p role="status" class="sr-only">Loading properties</p>
+		{/if}
 		<Tooltip.Provider>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<!-- A scrollable table must take focus so keyboard users can scroll it (WCAG 2.1.1). -->
 			<div
-				class="mt-4 overflow-x-auto overscroll-contain rounded-xl border focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+				class="mt-4 overflow-x-auto overscroll-contain rounded-xl border transition-opacity focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+				class:opacity-60={loading}
+				aria-busy={loading ? "true" : undefined}
 				role="region"
 				aria-label="Properties"
 				tabindex="0"
@@ -159,25 +166,27 @@
 							<Table.Head>Property</Table.Head>
 							<Table.Head>Status</Table.Head>
 							{#if data.admin}
-								<Table.Head class="hidden lg:table-cell">Trend 14d</Table.Head>
+								<Table.Head class="hidden whitespace-nowrap lg:table-cell"
+									>Trend 14d</Table.Head
+								>
 							{/if}
-							<Table.Head class="hidden text-right lg:table-cell"
+							<Table.Head class="hidden text-right whitespace-nowrap lg:table-cell"
 								>Visitors 24h</Table.Head
 							>
-							<Table.Head class="hidden text-right sm:table-cell"
+							<Table.Head class="hidden text-right whitespace-nowrap sm:table-cell"
 								>Visitors 7d</Table.Head
 							>
-							<Table.Head class="text-right">
+							<Table.Head class="text-right whitespace-nowrap">
 								<span class="sm:hidden" aria-hidden="true">30d</span>
 								<span class="sr-only sm:not-sr-only">Visitors 30d</span>
 							</Table.Head>
 							{#if data.admin}
-								<Table.Head class="hidden text-right sm:table-cell"
+								<Table.Head class="hidden text-right whitespace-nowrap sm:table-cell"
 									>vs previous 30d</Table.Head
 								>
 								<Table.Head class="hidden sm:table-cell">Visibility</Table.Head>
 							{/if}
-							<Table.Head class="hidden text-right sm:table-cell"
+							<Table.Head class="hidden text-right whitespace-nowrap sm:table-cell"
 								>Last seen</Table.Head
 							>
 						</Table.Row>
@@ -191,7 +200,7 @@
 								>
 									No properties match this filter.
 									<a
-										class="font-medium underline underline-offset-4"
+										class="inline-flex min-h-11 items-center px-3 font-medium underline underline-offset-4"
 										href={portfolioHref(data.sort, null, resolve("/"))}
 									>
 										Show all kinds
@@ -231,7 +240,7 @@
 									<Table.Cell class="hidden px-2 lg:table-cell">
 										<Sparkline
 											values={series}
-											label={sparkLabel(site.name, series)}
+											label={sparklineLabel(site.name, series)}
 										/>
 									</Table.Cell>
 								{/if}
@@ -253,7 +262,7 @@
 											<span
 												class={delta.startsWith("-")
 													? "text-destructive"
-													: "text-emerald-600 dark:text-emerald-400"}
+													: "text-foreground"}
 											>
 												{delta}
 											</span>
@@ -284,7 +293,9 @@
 			<div class="mt-4 rounded-xl border border-dashed p-6 text-center">
 				<p class="text-sm font-medium">This table could not be drawn.</p>
 				<div class="mt-3">
-					<Button variant="outline" onclick={reset}>Try again</Button>
+					<Button variant="outline" class="min-h-11 min-w-11 px-3" onclick={reset}
+						>Try again</Button
+					>
 				</div>
 			</div>
 		{/snippet}

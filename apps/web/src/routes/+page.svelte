@@ -11,6 +11,7 @@
 	import * as Select from "#lib/components/ui/select";
 	import * as Table from "#lib/components/ui/table";
 	import { addSite, setVisibility, toggleWatch } from "#lib/remote";
+	import { formatChange, percentChange } from "#lib/series";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
@@ -39,18 +40,6 @@
 					: undefined;
 			if (success) toast.success(success);
 		});
-	}
-
-	/** Percentage change against the 30 days before last month; null when there is no base. */
-	function change(site: {
-		visitors30: number;
-		previous30: number;
-	}): string | null {
-		if (site.previous30 === 0) return null;
-		const pct = Math.round(
-			((site.visitors30 - site.previous30) / site.previous30) * 100,
-		);
-		return `${pct > 0 ? "+" : ""}${pct}%`;
 	}
 
 	function lastSeen(value: string | null): string {
@@ -189,7 +178,9 @@
 						>
 						{#if data.admin}
 							<Table.Cell class="text-right tabular-nums">
-								{@const delta = change(site)}
+								{@const delta = formatChange(
+									percentChange(site.visitors30, site.previous30),
+								)}
 								{#if delta}
 									<span
 										class={delta.startsWith("-")

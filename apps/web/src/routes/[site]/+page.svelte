@@ -9,6 +9,7 @@
 		CardTitle,
 	} from "#lib/components/ui/card";
 	import * as Table from "#lib/components/ui/table";
+	import { percentChange } from "#lib/series";
 	import type { PageProps } from "./$types";
 
 	let { data }: PageProps = $props();
@@ -45,15 +46,7 @@
 		return value.slice(0, 16).replace("T", " ");
 	}
 
-	const delta = $derived(
-		data.site.previous30 === 0
-			? null
-			: Math.round(
-					((data.site.visitors30 - data.site.previous30) /
-						data.site.previous30) *
-						100,
-				),
-	);
+	const delta = $derived(percentChange(data.site.visitors30, data.site.previous30));
 </script>
 
 <svelte:head>

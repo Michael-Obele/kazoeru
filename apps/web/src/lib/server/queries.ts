@@ -9,6 +9,7 @@ import {
   type TopRow,
 } from "@kazoeru/shared/contract";
 import { events, sites, watchlist } from "@kazoeru/shared/schema";
+import { fillDays } from "#lib/series";
 import { db } from "./db/index.ts";
 
 const SITE_KEY_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -127,17 +128,7 @@ export async function dailySeries(siteKey: string, days: number): Promise<DailyP
     .orderBy(day);
 
   // A chart lays its points out evenly, so a quiet day has to be a zero, not a hole.
-  const found = new Map(rows.map((row) => [row.day, row]));
-  const now = Date.now();
-  const series: DailyPoint[] = [];
-
-  for (let back = days - 1; back >= 0; back--) {
-    const key = new Date(now - back * DAY_MS).toISOString().slice(0, 10);
-    const row = found.get(key);
-    series.push({ day: key, views: row?.views ?? 0, visitors: row?.visitors ?? 0 });
-  }
-
-  return series;
+  return fillDays(rows, days);
 }
 
 export async function topNames(
@@ -203,21 +194,6 @@ export async function breakdown(
     .where(and(windowed(siteKey, days), sql`${value} is not null and ${value} <> ''`))
     .groupBy(value)
     .orderBy(desc(sql`count(*)`), value);
-}
-
-export async function eventNames(siteKey: string, days: number): Promise<TopRow[]> {
-  if (!isValidSiteKey(siteKey)) return [];
-
-  return db
-    .select({
-      name: events.name,
-      views: sql<number>`(count(*))::int`,
-      visitors: sql<number>`(count(distinct ${events.visitor}))::int`,
-    })
-    .from(events)
-    .where(and(windowed(siteKey, days), eq(events.kind, "event")))
-    .groupBy(events.name)
-    .orderBy(desc(sql`count(*)`), events.name);
 }
 
 export async function botCount(siteKey: string, days: number): Promise<number> {

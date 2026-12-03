@@ -5,7 +5,6 @@ import {
   botCount,
   breakdown,
   dailySeries,
-  eventNames,
   recentEvents,
   referrers,
   siteSummary,
@@ -35,7 +34,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     referrers(site.key, days),
     breakdown(site.key, "country", days),
     breakdown(site.key, "device", days),
-    eventNames(site.key, days),
+    topNames(site.key, days, "event", 50),
     botCount(site.key, days),
     recentEvents(site.key, 20),
   ]);

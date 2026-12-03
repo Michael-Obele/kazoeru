@@ -70,7 +70,7 @@
 				>
 				<Table.Head class="text-right whitespace-nowrap">
 					<span class="sm:hidden" aria-hidden="true">30d</span>
-					<span class="sr-only sm:not-sr-only">Visitors 30d</span>
+					<span class="sr-only sm:not-sr-only sm:whitespace-nowrap">Visitors 30d</span>
 				</Table.Head>
 				{#if admin}
 					<Table.Head class="hidden text-right whitespace-nowrap xl:table-cell"

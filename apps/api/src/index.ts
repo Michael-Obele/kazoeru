@@ -1,11 +1,21 @@
 import * as v from "valibot";
 import { CollectPayload, MAX_REFERRER, propsTooLarge, SESSION_MS } from "@kazoeru/shared/contract";
-import { events } from "@kazoeru/shared/schema";
-import { db, deviceOf, isBot, isIgnored, shortHash, type Env } from "./db";
+import { events, sites } from "@kazoeru/shared/schema";
+import {
+  createKnownSites,
+  db,
+  deviceOf,
+  isBot,
+  isIgnored,
+  MAX_BODY_BYTES,
+  readCollectBody,
+  shortHash,
+  type Env,
+} from "./db";
 import { TRACKER_SCRIPT } from "./tracker";
 
-/** A collect body is a few hundred bytes, so 16 KB is already generous. */
-const MAX_BODY_BYTES = 16 * 1024;
+/** Built on the first collect, then reused. Keys are re-read from Neon at most once a minute. */
+let known: ReturnType<typeof createKnownSites> | undefined;
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -40,7 +50,11 @@ async function collect(request: Request, env: Env): Promise<Response> {
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_BODY_BYTES) return new Response(null, { status: 413, headers: CORS });
 
-  const parsed = v.safeParse(CollectPayload, await request.json().catch(() => null));
+  // The declared length is only a cheap first gate. The real cap is measured on the text.
+  const read = readCollectBody(await request.text());
+  if (!("ok" in read)) return new Response(null, { status: read.status, headers: CORS });
+
+  const parsed = v.safeParse(CollectPayload, read.value);
   if (!parsed.success) return new Response(null, { status: 400, headers: CORS });
   const body = parsed.output;
   if (propsTooLarge(body.p)) return new Response(null, { status: 413, headers: CORS });
@@ -48,6 +62,18 @@ async function collect(request: Request, env: Env): Promise<Response> {
   const ip = request.headers.get("cf-connecting-ip") ?? "";
   // Dropped before any hashing or insert, so private visits leave no trace.
   if (isIgnored(ip, env.IGNORE_CIDRS)) return new Response(null, { status: 204, headers: CORS });
+
+  // Unknown keys are dropped with no insert. A DB outage on a cold cache cannot be answered.
+  known ??= createKnownSites(async () =>
+    (await db(env).select({ key: sites.key }).from(sites)).map((row) => row.key),
+  );
+  let isKnown: boolean;
+  try {
+    isKnown = await known.has(body.k);
+  } catch {
+    return new Response(null, { status: 503, headers: CORS });
+  }
+  if (!isKnown) return new Response(null, { status: 204, headers: CORS });
 
   const userAgent = request.headers.get("user-agent") ?? "";
   const day = new Date().toISOString().slice(0, 10);

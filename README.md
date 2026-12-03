@@ -68,7 +68,7 @@ Netlify installs the workspace with `bun install` from the root and builds `apps
 
 ## Add your first property
 
-Sign up, then add the property from the form on the dashboard home page. Only an admin sees that form. New properties default to `public = false`, so tick the box when anonymous visitors should see the counts.
+Sign up, then add the property from the form on the dashboard home page. Only an admin sees that form. New properties default to `public = false`, so tick the box when anonymous visitors should see the counts. The Worker learns a new key within 60 seconds, and events for an unknown key are dropped with a 204.
 
 ## Send an event
 

@@ -13,6 +13,56 @@ export interface Env {
 
 export const db = (env: Env) => drizzle(neon(env.DATABASE_URL), { schema });
 
+/** A collect body is a few hundred bytes, so 16 KB is already generous. Counted in characters. */
+export const MAX_BODY_BYTES = 16 * 1024;
+
+/** Reads a collect body as text, then parses it. The length check runs before JSON.parse. */
+export function readCollectBody(
+  text: string,
+): { ok: true; value: unknown } | { status: 400 | 413 } {
+  if (text.length > MAX_BODY_BYTES) return { status: 413 };
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { status: 400 };
+  }
+}
+
+/**
+ * The set of site keys that may take events, cached for `ttlMs`. A failed reload serves the
+ * stale set when one exists and leaves the cache time alone, so the next call retries.
+ */
+export function createKnownSites(
+  load: () => Promise<string[]>,
+  ttlMs = 60_000,
+  now: () => number = Date.now,
+) {
+  let keys: Set<string> | null = null;
+  let loadedAt = 0;
+  let inflight: Promise<Set<string>> | null = null;
+
+  async function get(): Promise<Set<string>> {
+    if (keys && now() - loadedAt < ttlMs) return keys;
+    inflight ??= load()
+      .then((list) => {
+        keys = new Set(list);
+        loadedAt = now();
+        return keys;
+      })
+      .finally(() => {
+        inflight = null;
+      });
+    try {
+      return await inflight;
+    } catch (error) {
+      if (keys) return keys;
+      throw error;
+    }
+  }
+
+  return { has: async (key: string) => (await get()).has(key) };
+}
+
 /** SHA-256 as hex, truncated to 16 chars. Workers' WebCrypto, no dependency. */
 export async function shortHash(input: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));

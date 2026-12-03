@@ -30,6 +30,7 @@ export interface SiteRow {
   name: string;
   kind: SiteKind;
   public: boolean;
+  visitors1: number;
   visitors7: number;
   visitors30: number;
   previous30: number;

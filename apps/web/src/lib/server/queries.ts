@@ -32,6 +32,7 @@ type SiteAggregateRow = {
   name: string;
   kind: string;
   public: boolean;
+  visitors1: number;
   visitors7: number;
   visitors30: number;
   previous30: number;
@@ -64,6 +65,7 @@ async function siteAggregates(admin: boolean, siteKey: string | null): Promise<S
 			sites.name,
 			sites.kind,
 			sites."public" as public,
+			(count(distinct e.visitor) filter (where e.ts >= now() - interval '1 day'))::int as visitors1,
 			(count(distinct e.visitor) filter (where e.ts >= now() - interval '7 days'))::int as visitors7,
 			(count(distinct e.visitor) filter (where e.ts >= now() - interval '30 days'))::int as visitors30,
 			${previous30} as previous30,
@@ -83,6 +85,7 @@ async function siteAggregates(admin: boolean, siteKey: string | null): Promise<S
     name: row.name,
     kind: row.kind as SiteKind,
     public: row.public,
+    visitors1: Number(row.visitors1),
     visitors7: Number(row.visitors7),
     visitors30: Number(row.visitors30),
     previous30: Number(row.previous30),

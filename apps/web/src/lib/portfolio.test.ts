@@ -116,6 +116,34 @@ describe("needsAttention", () => {
   test("a shrinking site with no previous window is not flagged", () => {
     expect(needsAttention([row("New", { visitors30: 5, previous30: 0 })])).toEqual([]);
   });
+
+  test("flags a sharp drop that stays under the quiet threshold", () => {
+    expect(names(needsAttention([row("Sharp", { visitors30: 9, previous30: 500 })]))).toEqual([
+      "Sharp",
+    ]);
+  });
+
+  test("does not flag a site with no previous window, even when it is quiet", () => {
+    expect(needsAttention([row("Fresh", { visitors30: 9, previous30: 0 })])).toEqual([]);
+  });
+
+  test("does not flag a drop smaller than the trend threshold", () => {
+    expect(needsAttention([row("Dip", { visitors30: 50, previous30: 60 })])).toEqual([]);
+  });
+
+  test("flags a dead site that had visitors in the previous window", () => {
+    expect(names(needsAttention([row("Gone", { visitors30: 0, previous30: 3 })]))).toEqual([
+      "Gone",
+    ]);
+  });
+
+  test("does not flag a dead site with no previous window", () => {
+    expect(needsAttention([row("Never", { visitors30: 0, previous30: 0 })])).toEqual([]);
+  });
+
+  test("does not flag a growing site", () => {
+    expect(needsAttention([row("Rising", { visitors30: 90, previous30: 30 })])).toEqual([]);
+  });
 });
 
 describe("portfolioHref", () => {

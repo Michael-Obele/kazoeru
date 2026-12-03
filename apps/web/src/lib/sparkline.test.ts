@@ -1,5 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { sparklinePoints } from "./sparkline";
+import { sparklineLabel, sparklinePoints } from "./sparkline";
+
+describe("sparklineLabel", () => {
+  test("names the site, the window and the peak day", () => {
+    expect(sparklineLabel("Souk", [0, 4, 11, 2])).toBe(
+      "Souk: visitors per day over the last 14 days, peak 11",
+    );
+  });
+
+  test("an empty series has a peak of 0", () => {
+    expect(sparklineLabel("Souk", [])).toBe("Souk: visitors per day over the last 14 days, peak 0");
+  });
+});
 
 describe("sparklinePoints", () => {
   test("empty series gives an empty string", () => {

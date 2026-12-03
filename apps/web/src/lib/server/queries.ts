@@ -10,13 +10,8 @@ import {
 } from "@kazoeru/shared/contract";
 import { events, sites, watchlist } from "@kazoeru/shared/schema";
 import { fillDays } from "#lib/series";
+import { isValidSiteKey } from "#lib/site-key";
 import { db } from "./db/index.ts";
-
-const SITE_KEY_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
-
-export function isValidSiteKey(key: string): boolean {
-  return SITE_KEY_RE.test(key);
-}
 
 function since(days: number): Date {
   return new Date(Date.now() - days * DAY_MS);

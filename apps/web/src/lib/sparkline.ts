@@ -1,3 +1,9 @@
+/** Accessible name for a sparkline. It names the busiest day, because summing daily uniques double-counts returning visitors. */
+export function sparklineLabel(name: string, values: number[]): string {
+  const peak = Math.max(...values, 0);
+  return `${name}: visitors per day over the last 14 days, peak ${peak}`;
+}
+
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }

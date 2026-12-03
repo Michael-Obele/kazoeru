@@ -1,5 +1,6 @@
 import type { SiteKind, SiteRow } from "@kazoeru/shared/contract";
-import { NEEDS_ATTENTION, verdictOf } from "./verdict";
+import { percentChange } from "./series";
+import { TREND_PCT, verdictOf } from "./verdict";
 
 export const SORT_KEYS = ["visitors30", "visitors7", "name", "lastSeen"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -53,11 +54,18 @@ export function filterKind(rows: SiteRow[], kind: SiteKind | null): SiteRow[] {
 }
 
 /**
- * Sites that lost their audience: dead or shrinking now, and with visitors in the window before.
- * A site with no previous window is new, not declining, so it is never flagged.
+ * Sites that lost their audience: they had visitors in the window before, and now they are either
+ * dead or down by at least TREND_PCT. The percentage check catches a sharp drop that still sits
+ * under the quiet threshold. A site with no previous window is new, not declining, so it is never
+ * flagged.
  */
 export function needsAttention(rows: SiteRow[]): SiteRow[] {
-  return rows.filter((row) => NEEDS_ATTENTION.has(verdictOf(row)) && row.previous30 > 0);
+  return rows.filter((row) => {
+    if (row.previous30 <= 0) return false;
+    if (verdictOf(row) === "dead") return true;
+    const change = percentChange(row.visitors30, row.previous30);
+    return change !== null && change <= -TREND_PCT;
+  });
 }
 
 /** Builds a portfolio URL. Default values are left out so the plain page keeps a clean address. */

@@ -39,6 +39,3 @@ export const VERDICT_HINT: Record<Verdict, string> = {
   growing: "30 day visitors are up 25% or more on the 30 days before",
   shrinking: "30 day visitors are down 25% or more on the 30 days before",
 };
-
-/** Verdicts that need the owner's attention. */
-export const NEEDS_ATTENTION: ReadonlySet<Verdict> = new Set<Verdict>(["dead", "shrinking"]);

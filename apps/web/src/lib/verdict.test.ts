@@ -1,12 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  NEEDS_ATTENTION,
-  QUIET_BELOW,
-  VERDICT_HINT,
-  VERDICT_LABEL,
-  type Verdict,
-  verdictOf,
-} from "./verdict";
+import { QUIET_BELOW, VERDICT_HINT, VERDICT_LABEL, type Verdict, verdictOf } from "./verdict";
 
 const SEEN = "2026-12-03T15:00:00.000Z";
 
@@ -50,12 +43,6 @@ describe("verdictOf", () => {
 
   test("active when there is no previous window to compare with (anonymous viewer case)", () => {
     expect(verdictOf(site(50, 0))).toBe("active");
-  });
-});
-
-describe("NEEDS_ATTENTION", () => {
-  test("holds dead and shrinking and nothing else", () => {
-    expect([...NEEDS_ATTENTION].sort()).toEqual(["dead", "shrinking"]);
   });
 });
 

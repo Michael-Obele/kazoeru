@@ -17,29 +17,35 @@ export function trendSummary(input: TrendInput): string {
   const { visitors30, previous30, days, series, admin } = input;
 
   if (series === null || !admin) {
-    return `${visitors30} visitors in the last 30 days.`;
+    return `${visitorCount(visitors30)} in the last 30 days.`;
   }
 
   const parts: string[] = [comparison(visitors30, previous30)];
 
   if (series.every((point) => point.visitors === 0)) {
-    parts.push(`No visitors in the last ${days} days.`);
+    parts.push(`There were no visitors in the last ${days} days.`);
   } else {
     let peak = series[0] ?? { day: "", visitors: 0 };
     for (const point of series) {
       if (point.visitors > peak.visitors) peak = point;
     }
-    parts.push(`Peak: ${peak.visitors} visitors on ${peak.day}.`);
+    parts.push(
+      `In the last ${days} days the peak was ${visitorCount(peak.visitors)} on ${peak.day}.`,
+    );
   }
 
   return parts.join(" ");
 }
 
-function comparison(visitors30: number, previous30: number): string {
-  if (previous30 === 0) return "No earlier data to compare with.";
+function visitorCount(count: number): string {
+  return `${count} ${count === 1 ? "visitor" : "visitors"}`;
+}
 
-  const change = percentChange(visitors30, previous30) ?? 0;
-  if (change === 0) return "Visitors are flat against the previous 30 days.";
+function comparison(visitors30: number, previous30: number): string {
+  const change = percentChange(visitors30, previous30);
+  if (change === null) return "No earlier data to compare with.";
+
+  if (change === 0) return "Visitors are about the same as the previous 30 days.";
   if (change > 0) return `Visitors are up ${change}% on the previous 30 days.`;
   return `Visitors are down ${Math.abs(change)}% on the previous 30 days.`;
 }

@@ -10,7 +10,7 @@
 	import VisibilityToggle from "#lib/components/blocks/visibility-toggle.svelte";
 	import WatchButton from "#lib/components/blocks/watch-button.svelte";
 	import { Badge } from "#lib/components/ui/badge";
-	import { formatChange, percentChange } from "#lib/series";
+	import { formatChange, percentChange, relativeTime } from "#lib/series";
 	import { trendSummary } from "#lib/summary";
 	import { verdictOf } from "#lib/verdict";
 	import MinusIcon from "@lucide/svelte/icons/minus";
@@ -58,9 +58,7 @@
 				},
 	);
 
-	const lastSeenLabel = $derived(
-		data.site.lastSeen ? data.site.lastSeen.slice(0, 10) : "never",
-	);
+	const lastSeenLabel = $derived(relativeTime(data.site.lastSeen));
 </script>
 
 <svelte:head>
@@ -107,22 +105,26 @@
 	{#if data.admin}
 		<StatCard label="Previous 30d" value={data.site.previous30} />
 	{:else}
-		<StatCard label="Last seen" value={lastSeenLabel} />
+		<StatCard label="Last seen" value={lastSeenLabel} title={data.site.lastSeen ?? undefined} />
 	{/if}
 </div>
 
-<div class="mt-8 flex items-center justify-between gap-4">
-	<h2 class="text-lg font-semibold">Traffic</h2>
+{#snippet rangeSwitch()}
 	<RangeSwitch
 		ranges={RANGES}
 		current={data.days}
 		href={(range) => `${resolve("/[site]", { site: data.site.key })}?days=${range}`}
 	/>
-</div>
-
-<p class="mt-2 text-sm text-foreground">{summary}</p>
+{/snippet}
 
 {#if data.series}
+	<div class="mt-8 flex items-center justify-between gap-4">
+		<h2 class="text-lg font-semibold">Traffic</h2>
+		{@render rangeSwitch()}
+	</div>
+
+	<p class="mt-2 text-sm text-foreground">{summary}</p>
+
 	{#if chartData.length === 0}
 		<p class="mt-4 rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
 			No pageviews in the last {data.days} days.
@@ -173,7 +175,12 @@
 	{/if}
 {/if}
 
-<h2 class="mt-8 text-lg font-semibold">Top pages</h2>
+<div class="mt-8 flex items-center justify-between gap-4">
+	<h2 class="text-lg font-semibold">Top pages</h2>
+	{#if !data.admin}
+		{@render rangeSwitch()}
+	{/if}
+</div>
 {#if data.pages.length === 0}
 	<p class="mt-2 text-sm text-muted-foreground">
 		Nothing recorded in the last {data.days} days.

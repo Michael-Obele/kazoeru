@@ -19,7 +19,7 @@
 	<input {...visibility.fields.public.as("hidden", !isPublic)} />
 	<button
 		type="submit"
-		class="text-xs whitespace-nowrap text-muted-foreground underline underline-offset-4 hover:text-foreground"
+		class="inline-flex min-h-11 min-w-11 items-center text-sm whitespace-nowrap text-foreground underline underline-offset-4 hover:text-foreground"
 	>
 		{isPublic ? "public · make private" : "private · make public"}
 	</button>

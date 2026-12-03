@@ -6,11 +6,13 @@
 		label,
 		value,
 		note,
+		title,
 		icon: Icon,
 	}: {
 		label: string;
 		value: string | number;
 		note?: string;
+		title?: string;
 		icon?: Component<{ class?: string; "aria-hidden"?: "true" }>;
 	} = $props();
 </script>
@@ -20,7 +22,7 @@
 		<CardTitle class="text-sm font-medium text-muted-foreground">{label}</CardTitle>
 	</CardHeader>
 	<CardContent>
-		<p class="text-2xl font-semibold tabular-nums">{value}</p>
+		<p class="text-2xl font-semibold tabular-nums" {title}>{value}</p>
 		{#if note}
 			<p class="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
 				{#if Icon}

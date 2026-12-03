@@ -17,10 +17,11 @@ const RANGES = [7, 30, 90] as const;
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   const admin = isAdmin(locals.user);
 
-  // The route, not the component, decides what exists and what is visible.
+  // The route, not the component, decides what exists and what is visible. Private sites answer
+  // 404 to non-admins because siteSummary filters them out, so a private key looks the same as a
+  // missing one.
   const site = await siteSummary(params.site, admin);
   if (!site) error(404, "No such property.");
-  if (!site.public && !admin) error(403, "This property is private.");
 
   // Only the signed-in viewer's own watchlist row is read here.
   const watched = locals.user ? await isWatching(locals.user.id, site.key) : false;

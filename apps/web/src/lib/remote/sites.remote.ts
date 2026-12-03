@@ -6,6 +6,7 @@ import {
   addSite as insertSite,
   setSiteVisibility,
   siteExists,
+  siteSummary,
   toggleWatch as flipWatch,
 } from "#lib/server/queries";
 import { SITE_KEY_RE } from "#lib/site-key";
@@ -53,7 +54,8 @@ export const toggleWatch = form(
   async ({ key }) => {
     const user = currentUser();
     if (!user) error(403, "Sign in to watch a property");
-    if (!(await siteExists(key))) error(404, "No such property");
+    // Same visibility rule as the page: a private property is missing to non-admins, not forbidden.
+    if (!(await siteSummary(key, isAdmin(user)))) error(404, "No such property");
 
     await flipWatch(user.id, key);
     return { success: "Watchlist updated." };

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { DailyPoint } from "@kazoeru/shared/contract";
-import { fillDays, formatChange, percentChange } from "./series";
+import { fillDays, formatChange, percentChange, relativeTime } from "./series";
 
 const NOW = Date.UTC(2026, 11, 3, 15, 0, 0);
 
@@ -58,5 +58,44 @@ describe("formatChange", () => {
 
   test("passes null through", () => {
     expect(formatChange(null)).toBeNull();
+  });
+});
+
+describe("relativeTime", () => {
+  const NOW_MS = Date.UTC(2026, 11, 3, 12, 0, 0);
+  const ago = (ms: number) => new Date(NOW_MS - ms).toISOString();
+  const MIN = 60_000;
+  const HOUR = 60 * MIN;
+  const DAY = 24 * HOUR;
+
+  test("null means the property was never seen", () => {
+    expect(relativeTime(null, NOW_MS)).toBe("never");
+  });
+
+  test("under a minute says just now, including a timestamp in the future", () => {
+    expect(relativeTime(ago(0), NOW_MS)).toBe("just now");
+    expect(relativeTime(ago(59_999), NOW_MS)).toBe("just now");
+    expect(relativeTime(new Date(NOW_MS + MIN).toISOString(), NOW_MS)).toBe("just now");
+  });
+
+  test("minutes use the singular for one", () => {
+    expect(relativeTime(ago(MIN), NOW_MS)).toBe("1 minute ago");
+    expect(relativeTime(ago(5 * MIN + 30_000), NOW_MS)).toBe("5 minutes ago");
+    expect(relativeTime(ago(59 * MIN), NOW_MS)).toBe("59 minutes ago");
+  });
+
+  test("hours use the singular for one", () => {
+    expect(relativeTime(ago(HOUR), NOW_MS)).toBe("1 hour ago");
+    expect(relativeTime(ago(23 * HOUR), NOW_MS)).toBe("23 hours ago");
+  });
+
+  test("days run up to thirty, with the singular for one", () => {
+    expect(relativeTime(ago(DAY), NOW_MS)).toBe("1 day ago");
+    expect(relativeTime(ago(2 * DAY), NOW_MS)).toBe("2 days ago");
+    expect(relativeTime(ago(30 * DAY), NOW_MS)).toBe("30 days ago");
+  });
+
+  test("beyond thirty days the card shows the ISO date", () => {
+    expect(relativeTime(ago(31 * DAY), NOW_MS)).toBe("2026-11-02");
   });
 });

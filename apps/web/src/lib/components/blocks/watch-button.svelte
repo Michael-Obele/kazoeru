@@ -26,7 +26,7 @@
 		type="submit"
 		variant="ghost"
 		size="icon-sm"
-		class="text-muted-foreground"
+		class="min-h-11 min-w-11 text-muted-foreground"
 		aria-label={watched ? `Unwatch ${siteName}` : `Watch ${siteName}`}
 		title={watched ? "Unwatch" : "Watch"}
 	>

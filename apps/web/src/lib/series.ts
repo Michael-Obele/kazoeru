@@ -23,6 +23,32 @@ export function percentChange(current: number, previous: number): number | null 
   return Math.round(((current - previous) / previous) * 100);
 }
 
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const MAX_RELATIVE_DAYS = 30;
+
+/**
+ * Plain age of an ISO timestamp, such as "5 minutes ago". Null means never seen. Ages beyond thirty
+ * days fall back to the UTC date (YYYY-MM-DD).
+ */
+export function relativeTime(iso: string | null, now: number = Date.now()): string {
+  if (iso === null) return "never";
+
+  const at = Date.parse(iso);
+  const age = now - at;
+  if (age < MINUTE_MS) return "just now";
+  if (age < HOUR_MS) return ago(Math.floor(age / MINUTE_MS), "minute");
+  if (age < DAY_MS) return ago(Math.floor(age / HOUR_MS), "hour");
+
+  const days = Math.floor(age / DAY_MS);
+  if (days <= MAX_RELATIVE_DAYS) return ago(days, "day");
+  return new Date(at).toISOString().slice(0, 10);
+}
+
+function ago(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+}
+
 /** Renders a percentage change with an explicit plus sign for gains. */
 export function formatChange(pct: number | null): string | null {
   if (pct === null) return null;

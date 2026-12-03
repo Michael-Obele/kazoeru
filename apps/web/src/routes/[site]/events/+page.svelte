@@ -134,7 +134,7 @@
 									label={`Top values for ${shape.prop}`}
 									mono
 									bordered={false}
-									unit="events"
+									unit="event"
 									rows={propBarRows(shape.values)}
 								/>
 							</section>

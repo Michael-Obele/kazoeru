@@ -99,6 +99,18 @@ export async function siteSummary(siteKey: string, admin: boolean): Promise<Site
   return row ?? null;
 }
 
+/** Whether a site exists and the caller may see it: admins see every site, others only public ones. One primary-key lookup. */
+export async function siteVisibleTo(siteKey: string, admin: boolean): Promise<boolean> {
+  if (!isValidSiteKey(siteKey)) return false;
+
+  const rows = await db
+    .select({ key: sites.key })
+    .from(sites)
+    .where(and(eq(sites.key, siteKey), admin ? undefined : eq(sites.public, true)))
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function siteExists(siteKey: string): Promise<boolean> {
   if (!isValidSiteKey(siteKey)) return false;
   const rows = await db

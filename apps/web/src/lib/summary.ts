@@ -1,4 +1,4 @@
-import { percentChange } from "./series";
+import { countLabel, percentChange } from "./series";
 
 export type TrendInput = {
   visitors30: number;
@@ -17,7 +17,7 @@ export function trendSummary(input: TrendInput): string {
   const { visitors30, previous30, days, series, admin } = input;
 
   if (series === null || !admin) {
-    return `${visitorCount(visitors30)} in the last 30 days.`;
+    return `${countLabel(visitors30, "visitor")} in the last 30 days.`;
   }
 
   const parts: string[] = [comparison(visitors30, previous30)];
@@ -30,15 +30,11 @@ export function trendSummary(input: TrendInput): string {
       if (point.visitors > peak.visitors) peak = point;
     }
     parts.push(
-      `In the last ${days} days the peak was ${visitorCount(peak.visitors)} on ${peak.day}.`,
+      `In the last ${days} days the peak was ${countLabel(peak.visitors, "visitor")} on ${peak.day}.`,
     );
   }
 
   return parts.join(" ");
-}
-
-function visitorCount(count: number): string {
-  return `${count} ${count === 1 ? "visitor" : "visitors"}`;
 }
 
 function comparison(visitors30: number, previous30: number): string {

@@ -220,4 +220,26 @@ describe("shortText", () => {
   test("empty input stays empty", () => {
     expect(shortText("")).toBe("");
   });
+
+  test("counts code points, so an emoji is never cut in half", () => {
+    const value = "😀".repeat(130);
+    const out = shortText(value);
+
+    expect(Array.from(out)).toHaveLength(120);
+    expect(out).toBe(`${"😀".repeat(117)}...`);
+    expect(hasLoneSurrogate(out)).toBe(false);
+  });
+
+  test("a cut that lands on a surrogate pair leaves no lone surrogate", () => {
+    // The pair starts at code unit 116, which a UTF-16 slice would split.
+    const value = `${"a".repeat(116)}😀${"b".repeat(10)}`;
+    const out = shortText(value);
+
+    expect(hasLoneSurrogate(out)).toBe(false);
+    expect(Array.from(out)).toHaveLength(120);
+  });
 });
+
+function hasLoneSurrogate(text: string): boolean {
+  return /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text);
+}

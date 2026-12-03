@@ -26,33 +26,38 @@ export function percentChange(current: number, previous: number): number | null 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const MAX_RELATIVE_DAYS = 30;
+/** Clocks drift, so a timestamp this far ahead of `now` still counts as just now. */
+const FUTURE_SLACK_MS = 5 * MINUTE_MS;
 
 /**
- * Plain age of an ISO timestamp, such as "5 minutes ago". Null means never seen. Ages beyond thirty
- * days fall back to the UTC date (YYYY-MM-DD).
+ * Plain age of an ISO timestamp, such as "5 minutes ago". Null means never seen. An unparseable
+ * timestamp says "unknown", and one more than five minutes ahead says "in the future". Ages beyond
+ * thirty days fall back to the UTC date (YYYY-MM-DD).
  */
 export function relativeTime(iso: string | null, now: number = Date.now()): string {
   if (iso === null) return "never";
 
   const at = Date.parse(iso);
+  if (Number.isNaN(at)) return "unknown";
+
   const age = now - at;
+  if (age < -FUTURE_SLACK_MS) return "in the future";
   if (age < MINUTE_MS) return "just now";
-  if (age < HOUR_MS) return ago(Math.floor(age / MINUTE_MS), "minutes");
-  if (age < DAY_MS) return ago(Math.floor(age / HOUR_MS), "hours");
+  if (age < HOUR_MS) return ago(Math.floor(age / MINUTE_MS), "minute");
+  if (age < DAY_MS) return ago(Math.floor(age / HOUR_MS), "hour");
 
   const days = Math.floor(age / DAY_MS);
-  if (days <= MAX_RELATIVE_DAYS) return ago(days, "days");
+  if (days <= MAX_RELATIVE_DAYS) return ago(days, "day");
   return new Date(at).toISOString().slice(0, 10);
 }
 
-function ago(count: number, unit: string): string {
-  return `${countLabel(count, unit)} ago`;
+function ago(count: number, singular: string): string {
+  return `${countLabel(count, singular)} ago`;
 }
 
-/** A count with its unit, singular for one. `unit` is given in plural form, such as "events". */
-export function countLabel(count: number, unit: string): string {
-  const word = count === 1 && unit.endsWith("s") ? unit.slice(0, -1) : unit;
-  return `${count} ${word}`;
+/** A count with its unit: the singular for one, otherwise the plural. The plural defaults to the singular plus "s". */
+export function countLabel(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 /** Renders a percentage change with an explicit plus sign for gains. */

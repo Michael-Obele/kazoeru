@@ -72,6 +72,20 @@ describe("relativeTime", () => {
     expect(relativeTime(null, NOW_MS)).toBe("never");
   });
 
+  test("an unparseable timestamp says unknown instead of throwing", () => {
+    expect(relativeTime("not a date", NOW_MS)).toBe("unknown");
+    expect(relativeTime("", NOW_MS)).toBe("unknown");
+  });
+
+  test("a timestamp more than five minutes ahead says in the future", () => {
+    expect(relativeTime(new Date(NOW_MS + 6 * MIN).toISOString(), NOW_MS)).toBe("in the future");
+    expect(relativeTime(new Date(NOW_MS + HOUR).toISOString(), NOW_MS)).toBe("in the future");
+  });
+
+  test("up to five minutes ahead still counts as just now", () => {
+    expect(relativeTime(new Date(NOW_MS + 5 * MIN).toISOString(), NOW_MS)).toBe("just now");
+  });
+
   test("under a minute says just now, including a timestamp in the future", () => {
     expect(relativeTime(ago(0), NOW_MS)).toBe("just now");
     expect(relativeTime(ago(59_999), NOW_MS)).toBe("just now");
@@ -101,13 +115,18 @@ describe("relativeTime", () => {
 });
 
 describe("countLabel", () => {
-  test("pairs a count with its unit", () => {
-    expect(countLabel(17, "events")).toBe("17 events");
-    expect(countLabel(0, "views")).toBe("0 views");
+  test("pairs a count with its plural unit, adding s to the singular by default", () => {
+    expect(countLabel(17, "event")).toBe("17 events");
+    expect(countLabel(0, "view")).toBe("0 views");
   });
 
-  test("uses the singular unit for exactly one", () => {
-    expect(countLabel(1, "events")).toBe("1 event");
-    expect(countLabel(1, "views")).toBe("1 view");
+  test("uses the singular for exactly one", () => {
+    expect(countLabel(1, "event")).toBe("1 event");
+    expect(countLabel(1, "view")).toBe("1 view");
+  });
+
+  test("takes an explicit plural when adding s is wrong", () => {
+    expect(countLabel(1, "child", "children")).toBe("1 child");
+    expect(countLabel(3, "child", "children")).toBe("3 children");
   });
 });

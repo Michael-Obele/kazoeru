@@ -81,9 +81,11 @@ export function pickSelected(raw: string | null, names: string[], max = 300): st
 
 /** Truncates to at most `max` characters, ending in a single `...` when it cuts. */
 export function shortText(value: string, max = 120): string {
-  if (value.length <= max) return value;
-  if (max <= 3) return value.slice(0, max);
-  return `${value.slice(0, max - 3)}...`;
+  // Code points, not UTF-16 units: a cut must never split a surrogate pair such as an emoji.
+  const chars = Array.from(value);
+  if (chars.length <= max) return value;
+  if (max <= 3) return chars.slice(0, max).join("");
+  return `${chars.slice(0, max - 3).join("")}...`;
 }
 
 function compareText(a: string, b: string): number {

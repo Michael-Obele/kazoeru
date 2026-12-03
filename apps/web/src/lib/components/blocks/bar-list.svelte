@@ -6,7 +6,7 @@
 		label,
 		mono = false,
 		bordered = true,
-		unit = "views",
+		unit = "view",
 	}: {
 		/** `key` identifies a row in the each block. It defaults to `name`, and needs its own value when two rows can show the same name. */
 		rows: { key?: string; name: string; views: number; visitors?: number }[];

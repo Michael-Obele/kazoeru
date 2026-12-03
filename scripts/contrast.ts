@@ -10,6 +10,7 @@ declare const process: { exit(code: number): never };
 import {
   compositeOver,
   contrastRatio,
+  type Oklch,
   oklchToLinearSrgb,
   parseOklch,
   parseTokens,
@@ -22,11 +23,18 @@ const NON_TEXT_REQUIRED = 3;
 
 type Mode = "light" | "dark";
 
-/** A background: an opaque token, or a translucent token composited over another token. */
+/**
+ * A background as the component paints it.
+ * - `token` alone: the token itself, opaque or translucent over `over`.
+ * - `alpha` with `over`: a Tailwind opacity modifier (`bg-destructive/20`), applied to the
+ *   token's own alpha and composited over the opaque `over` token.
+ * - `mix`: a Tailwind `color-mix(in oklch, token, with percent%)`, as the secondary hover uses.
+ */
 interface Backdrop {
   token: string;
   alpha?: number;
   over?: string;
+  mix?: { with: string; percent: number };
 }
 
 interface Pair {
@@ -34,6 +42,8 @@ interface Pair {
   fg: string;
   bg: Backdrop;
   required: number;
+  /** Only check these themes. Omitted means both. */
+  modes?: Mode[];
 }
 
 const TEXT_PAIRS: Pair[] = [
@@ -121,6 +131,133 @@ const TEXT_PAIRS: Pair[] = [
     bg: { token: "destructive", alpha: 0.1, over: "card" },
     required: TEXT_REQUIRED,
   },
+  {
+    label: "destructive on destructive 20% over background (button and badge hover)",
+    fg: "destructive",
+    bg: { token: "destructive", alpha: 0.2, over: "background" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "destructive on destructive 20% over card (button and badge hover)",
+    fg: "destructive",
+    bg: { token: "destructive", alpha: 0.2, over: "card" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "destructive on destructive 30% over card (button dark hover)",
+    fg: "destructive",
+    bg: { token: "destructive", alpha: 0.3, over: "card" },
+    required: TEXT_REQUIRED,
+    modes: ["dark"],
+  },
+  {
+    label: "primary-foreground on primary 80% over background (primary hover)",
+    fg: "primary-foreground",
+    bg: { token: "primary", alpha: 0.8, over: "background" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "foreground on muted (ghost and outline hover)",
+    fg: "foreground",
+    bg: { token: "muted" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "foreground on muted 50% over background (table row hover)",
+    fg: "foreground",
+    bg: { token: "muted", alpha: 0.5, over: "background" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "foreground on muted 50% over card (table row hover)",
+    fg: "foreground",
+    bg: { token: "muted", alpha: 0.5, over: "card" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "muted-foreground on muted 50% over background (ghost dark hover)",
+    fg: "muted-foreground",
+    bg: { token: "muted", alpha: 0.5, over: "background" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "muted-foreground on muted 50% over card (ghost dark hover)",
+    fg: "muted-foreground",
+    bg: { token: "muted", alpha: 0.5, over: "card" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "foreground on accent (accent hover)",
+    fg: "foreground",
+    bg: { token: "accent" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "muted-foreground on accent (accent hover)",
+    fg: "muted-foreground",
+    bg: { token: "accent" },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "secondary-foreground on secondary hover (secondary mixed 5% foreground)",
+    fg: "secondary-foreground",
+    bg: { token: "secondary", mix: { with: "foreground", percent: 5 } },
+    required: TEXT_REQUIRED,
+  },
+  {
+    label: "foreground on input 30% over background (outline button dark)",
+    fg: "foreground",
+    bg: { token: "input", alpha: 0.3, over: "background" },
+    required: TEXT_REQUIRED,
+    modes: ["dark"],
+  },
+  {
+    label: "foreground on input 30% over card (outline button dark)",
+    fg: "foreground",
+    bg: { token: "input", alpha: 0.3, over: "card" },
+    required: TEXT_REQUIRED,
+    modes: ["dark"],
+  },
+  {
+    label: "foreground on input 50% over background (outline and select hover dark)",
+    fg: "foreground",
+    bg: { token: "input", alpha: 0.5, over: "background" },
+    required: TEXT_REQUIRED,
+    modes: ["dark"],
+  },
+  {
+    label: "foreground on input 50% over card (outline and select hover dark)",
+    fg: "foreground",
+    bg: { token: "input", alpha: 0.5, over: "card" },
+    required: TEXT_REQUIRED,
+    modes: ["dark"],
+  },
+  {
+    label: "background on foreground (tooltip)",
+    fg: "background",
+    bg: { token: "foreground" },
+    required: TEXT_REQUIRED,
+  },
+];
+
+/**
+ * Pairs that belong only to a shadcn Button variant state the app never renders. They are
+ * printed as SKIP and do not affect the exit code. `tailwind` is the class the Button uses,
+ * and the guard test checks it is still on the Button and absent from the Badge. Remove an
+ * entry once the app uses that variant.
+ */
+export const EXCLUDED_UNUSED_VARIANTS: {
+  mode: Mode;
+  label: string;
+  tailwind: string;
+  reason: string;
+}[] = [
+  {
+    mode: "dark",
+    label: "destructive on destructive 30% over card (button dark hover)",
+    tailwind: "dark:hover:bg-destructive/30",
+    reason: "destructive Button variant is unused in the app; its dark hover is not rendered",
+  },
 ];
 
 const NON_TEXT_PAIRS: Pair[] = [
@@ -195,19 +332,56 @@ function resolveToken(
   return compositeOver(rgb, value.alpha, backdrop);
 }
 
-/** Resolves a background spec, compositing a tinted token over its `over` token. */
+/** Reads a token as parsed oklch, or records why it cannot be read. */
+function readOklch(
+  name: string,
+  tokens: Record<string, string>,
+  mode: Mode,
+  issues: string[],
+): Oklch | null {
+  const raw = tokens[name];
+  if (raw === undefined) {
+    issues.push(`${mode}: --${name} is not defined`);
+    return null;
+  }
+  const value = parseOklch(raw);
+  if (!value) {
+    issues.push(`${mode}: --${name}: ${raw}`);
+    return null;
+  }
+  return value;
+}
+
+/** Resolves a background spec to linear sRGB, following the Backdrop rules above. */
 function resolveBackdrop(
   spec: Backdrop,
   tokens: Record<string, string>,
   mode: Mode,
   issues: string[],
 ): Rgb | null {
+  if (spec.mix) {
+    const base = readOklch(spec.token, tokens, mode, issues);
+    const other = readOklch(spec.mix.with, tokens, mode, issues);
+    if (!base || !other) return null;
+    // color-mix in oklch: lightness and chroma interpolate linearly. The hue comes from the
+    // component carrying more weighted chroma, so achromatic inputs fall back to hue 0.
+    const w = spec.mix.percent / 100;
+    const hue = base.c * (1 - w) >= other.c * w ? base.h : other.h;
+    return oklchToLinearSrgb({
+      l: base.l * (1 - w) + other.l * w,
+      c: base.c * (1 - w) + other.c * w,
+      h: hue,
+      alpha: 1,
+    });
+  }
   if (spec.alpha === undefined) return resolveToken(spec.token, tokens, mode, issues);
-  const base = resolveToken(spec.token, tokens, mode, issues);
-  if (!base) return null;
+  const value = readOklch(spec.token, tokens, mode, issues);
+  if (!value) return null;
   const under = spec.over ? resolveToken(spec.over, tokens, mode, issues) : null;
   if (!under) return null;
-  return compositeOver(base, spec.alpha, under);
+  // Tailwind multiplies the token's own alpha by the modifier: dark --input at 35% under
+  // `bg-input/30` paints at 10.5%.
+  return compositeOver(oklchToLinearSrgb(value), value.alpha * spec.alpha, under);
 }
 
 export interface Row {
@@ -216,6 +390,8 @@ export interface Row {
   ratio: number | null;
   required: number;
   passed: boolean;
+  /** The reason this pair is excluded. Set rows are reported as SKIP and never fail the run. */
+  skipped?: string;
 }
 
 export interface RunResult {
@@ -252,11 +428,17 @@ export function run(cssPath: string): RunResult {
   const rows: Row[] = [];
   for (const mode of ["light", "dark"] as const) {
     for (const pair of [...TEXT_PAIRS, ...NON_TEXT_PAIRS]) {
-      rows.push(evaluate(pair, themes[mode], mode, unparsed));
+      if (pair.modes && !pair.modes.includes(mode)) continue;
+      const row = evaluate(pair, themes[mode], mode, unparsed);
+      const excluded = EXCLUDED_UNUSED_VARIANTS.find(
+        (entry) => entry.mode === mode && entry.label === pair.label,
+      );
+      if (excluded) row.skipped = excluded.reason;
+      rows.push(row);
     }
   }
 
-  const failed = rows.some((row) => !row.passed) || unparsed.length > 0;
+  const failed = rows.some((row) => !row.skipped && !row.passed) || unparsed.length > 0;
   return { rows, failed, unparsed };
 }
 
@@ -268,15 +450,19 @@ function printReport({ rows, unparsed }: RunResult): void {
   );
   for (const row of rows) {
     const ratio = row.ratio === null ? "  n/a" : row.ratio.toFixed(2).padStart(5);
+    const status = row.skipped ? "SKIP" : row.passed ? "PASS" : "FAIL";
+    const reason = row.skipped ? `  (${row.skipped})` : "";
     console.log(
-      `${(row.passed ? "PASS" : "FAIL").padEnd(6)} ${row.mode.padEnd(6)} ${row.label.padEnd(labelWidth)}  ${ratio}  ${row.required.toFixed(1)}:1`,
+      `${status.padEnd(6)} ${row.mode.padEnd(6)} ${row.label.padEnd(labelWidth)}  ${ratio}  ${row.required.toFixed(1)}:1${reason}`,
     );
   }
 
   for (const issue of unparsed) console.log(`UNPARSED ${issue}`);
 
-  const passedCount = rows.filter((row) => row.passed).length;
-  console.log(`\n${passedCount}/${rows.length} pairs pass.`);
+  const checked = rows.filter((row) => !row.skipped);
+  const passedCount = checked.filter((row) => row.passed).length;
+  const skippedCount = rows.length - checked.length;
+  console.log(`\n${passedCount}/${checked.length} pairs pass, ${skippedCount} skipped.`);
 }
 
 if (import.meta.main) {

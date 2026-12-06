@@ -196,9 +196,10 @@ window.kazo.track("signup", { plan: "pro" });`;
 						<TerminalIcon class="size-4" aria-hidden="true" />
 						From a terminal
 					</CodeBlock.Title>
-					<CodeBlock.Actions>
-						<CodeBlock.CopyButton value={terminalSnippet} class="size-11" />
-					</CodeBlock.Actions>
+					<CodeBlock.CopyButton
+						value={terminalSnippet}
+						class="ms-auto size-11"
+					/>
 				</CodeBlock.Header>
 				<CodeBlock.Content code={terminalSnippet} />
 			</CodeBlock.Root>
@@ -209,9 +210,10 @@ window.kazo.track("signup", { plan: "pro" });`;
 						<ActivityIcon class="size-4" aria-hidden="true" />
 						From a page
 					</CodeBlock.Title>
-					<CodeBlock.Actions>
-						<CodeBlock.CopyButton value={pageSnippet} class="size-11" />
-					</CodeBlock.Actions>
+					<CodeBlock.CopyButton
+						value={pageSnippet}
+						class="ms-auto size-11"
+					/>
 				</CodeBlock.Header>
 				<CodeBlock.Content code={pageSnippet} />
 			</CodeBlock.Root>

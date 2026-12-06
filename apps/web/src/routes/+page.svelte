@@ -15,9 +15,13 @@
   -H 'content-type: application/json' \\
   -d '{"k":"zenpick","t":"pageview","n":"/pricing"}'`;
 
+	// Split so the literal "</script" never appears in this module's source:
+	// it would end the surrounding <script> element at parse time.
+	const scriptClose = "</" + "script>";
+
 	const pageSnippet = `<script defer
   src="https://kazoeru.<account>.workers.dev/kazo.js?k=zenpick">
-</script>
+${scriptClose}
 
 window.kazo.track("signup", { plan: "pro" });`;
 

@@ -80,6 +80,14 @@
 			</Button>
 
 			{#if data.user}
+				<Button
+					variant="ghost"
+					href={resolve("/dashboard")}
+					size="sm"
+					class="min-h-11"
+				>
+					Dashboard
+				</Button>
 				<span class="hidden text-muted-foreground sm:inline"
 					>{data.user.email}</span
 				>

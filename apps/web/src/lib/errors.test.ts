@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { describeError } from "./errors";
 
-const HOME = { label: "Back to properties", href: "/" };
+const HOME = { label: "Back to dashboard", href: "/dashboard" };
 
 describe("describeError", () => {
   test("404 says the property is missing or private, whoever is asking", () => {

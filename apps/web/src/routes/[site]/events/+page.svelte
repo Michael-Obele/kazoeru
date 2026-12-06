@@ -31,7 +31,7 @@
 </svelte:head>
 
 <nav class="text-sm text-muted-foreground" aria-label="Breadcrumb">
-	<a class="underline-offset-4 hover:underline" href={resolve("/")}>Properties</a>
+	<a class="underline-offset-4 hover:underline" href={resolve("/dashboard")}>Properties</a>
 	<span class="mx-1">/</span>
 	<a class="underline-offset-4 hover:underline" href={resolve("/[site]", { site: data.site.key })}>
 		{data.site.name}

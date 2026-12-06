@@ -4,7 +4,7 @@ export type ErrorView = {
   action: { label: string; href: string };
 };
 
-const BACK_HOME = { label: "Back to properties", href: "/" };
+const BACK_HOME = { label: "Back to dashboard", href: "/dashboard" };
 
 /**
  * Plain copy for the error page. 404 covers both a missing and a private property, because the

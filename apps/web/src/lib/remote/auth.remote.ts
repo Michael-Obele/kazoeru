@@ -28,7 +28,7 @@ export const signIn = form(
       return { message: "Unexpected error." };
     }
 
-    redirect(303, "/");
+    redirect(303, "/dashboard");
   },
 );
 
@@ -52,7 +52,7 @@ export const signUp = form(
     }
 
     // Sign-up signs the user in, so go straight to the dashboard.
-    redirect(303, "/");
+    redirect(303, "/dashboard");
   },
 );
 

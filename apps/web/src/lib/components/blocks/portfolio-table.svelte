@@ -93,7 +93,7 @@
 						No properties match this filter.
 						<a
 							class="inline-flex min-h-11 items-center px-3 font-medium underline underline-offset-4"
-							href={portfolioHref(sort, null, resolve("/"))}
+							href={portfolioHref(sort, null, resolve("/dashboard"))}
 						>
 							Show all kinds
 						</a>

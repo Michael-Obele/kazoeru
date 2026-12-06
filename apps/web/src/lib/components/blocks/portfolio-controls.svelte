@@ -27,7 +27,7 @@
 		{#each KIND_FILTERS as filter (filter.label)}
 			{@const active = filter.kind === kind}
 			<Button
-				href={portfolioHref(sort, filter.kind, resolve("/"))}
+				href={portfolioHref(sort, filter.kind, resolve("/dashboard"))}
 				variant={active ? "default" : "outline"}
 				size="sm"
 				aria-current={active ? "true" : undefined}
@@ -42,7 +42,7 @@
 		{#each SORT_OPTIONS as option (option.key)}
 			{@const active = option.key === sort}
 			<Button
-				href={portfolioHref(option.key, kind, resolve("/"))}
+				href={portfolioHref(option.key, kind, resolve("/dashboard"))}
 				variant={active ? "default" : "outline"}
 				size="sm"
 				aria-current={active ? "true" : undefined}

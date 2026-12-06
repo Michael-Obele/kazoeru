@@ -9,7 +9,17 @@
 	import TerminalIcon from "@lucide/svelte/icons/terminal";
 	import { Badge } from "#lib/components/ui/badge";
 	import { Button } from "#lib/components/ui/button";
-	import * as Card from "#lib/components/ui/card";
+	import * as CodeBlock from "#lib/components/ui/code-block";
+
+	const terminalSnippet = `curl -X POST https://kazoeru.<account>.workers.dev/collect \\
+  -H 'content-type: application/json' \\
+  -d '{"k":"zenpick","t":"pageview","n":"/pricing"}'`;
+
+	const pageSnippet = `<script defer
+  src="https://kazoeru.<account>.workers.dev/kazo.js?k=zenpick">
+</script>
+
+window.kazo.track("signup", { plan: "pro" });`;
 
 	const features = [
 		{
@@ -176,37 +186,31 @@
 		</ol>
 
 		<div class="mt-10 grid gap-4 lg:grid-cols-2">
-			<Card.Root class="overflow-hidden">
-				<Card.Header>
-					<Card.Title class="flex items-center gap-2 text-sm font-medium">
+			<CodeBlock.Root>
+				<CodeBlock.Header>
+					<CodeBlock.Title class="flex items-center gap-2">
 						<TerminalIcon class="size-4" aria-hidden="true" />
 						From a terminal
-					</Card.Title>
-				</Card.Header>
-				<Card.Content>
-					<pre
-						class="overflow-x-auto rounded-md bg-muted p-4 font-mono text-xs leading-relaxed text-foreground"><code>{`curl -X POST https://kazoeru.<account>.workers.dev/collect \\
-  -H 'content-type: application/json' \\
-  -d '{"k":"zenpick","t":"pageview","n":"/pricing"}'`}</code></pre>
-				</Card.Content>
-			</Card.Root>
+					</CodeBlock.Title>
+					<CodeBlock.Actions>
+						<CodeBlock.CopyButton value={terminalSnippet} class="size-11" />
+					</CodeBlock.Actions>
+				</CodeBlock.Header>
+				<CodeBlock.Content code={terminalSnippet} />
+			</CodeBlock.Root>
 
-			<Card.Root class="overflow-hidden">
-				<Card.Header>
-					<Card.Title class="flex items-center gap-2 text-sm font-medium">
+			<CodeBlock.Root>
+				<CodeBlock.Header>
+					<CodeBlock.Title class="flex items-center gap-2">
 						<ActivityIcon class="size-4" aria-hidden="true" />
 						From a page
-					</Card.Title>
-				</Card.Header>
-				<Card.Content>
-					<pre
-						class="overflow-x-auto rounded-md bg-muted p-4 font-mono text-xs leading-relaxed text-foreground"><code>{`&lt;script defer
-  src="https://kazoeru.<account>.workers.dev/kazo.js?k=zenpick"&gt;
-&lt;/script&gt;
-
-window.kazo.track("signup", { plan: "pro" });`}</code></pre>
-				</Card.Content>
-			</Card.Root>
+					</CodeBlock.Title>
+					<CodeBlock.Actions>
+						<CodeBlock.CopyButton value={pageSnippet} class="size-11" />
+					</CodeBlock.Actions>
+				</CodeBlock.Header>
+				<CodeBlock.Content code={pageSnippet} />
+			</CodeBlock.Root>
 		</div>
 	</section>
 
